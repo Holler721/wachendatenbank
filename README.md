@@ -196,4 +196,4 @@ Beim Anhängen einer Akte wird der Personenname nicht gesendet (nur die Aktennum
 Geteilte Akten und Berichte erscheinen im RIS-Austausch als Dossier (Kopf mit Aktennummer, Eckdaten, Datenzeilen, Einträge als nummerierte Abschnitte) statt als Rohtext.
 
 ## Wachen Register
-Reiter für Konten mit dem Recht „Wachen Register“ (Spektral Rat ab Werk, in den Gruppen einstellbar). Alle angemeldeten Konten außer Spektral Rat, Schatten Leitung, RIS-Konten und unantastbaren Konten erscheinen automatisch als Personalakte. An jede Akte lassen sich absolvierte Prüfungen aus dem Archiv (oder eigene) mit Datum und Bemerkung anhängen, bearbeiten und entfernen, dazu eine Notiz. Wird ein Konto gelöscht, verschwindet auch seine Akte.
+Reiter für Konten mit dem Recht „Wachen Register“ (Spektral Rat ab Werk, in den Gruppen einstellbar). Alle angemeldeten Konten außer RIS-Konten und den unantastbaren Konten des Jedi Rats (z. B. Mace Windu) erscheinen automatisch als Personalakte. An jede Akte lassen sich absolvierte Prüfungen aus dem Archiv (oder eigene) mit Datum und Bemerkung anhängen, bearbeiten und entfernen, dazu eine Notiz. Wird ein Konto gelöscht, verschwindet auch seine Akte.

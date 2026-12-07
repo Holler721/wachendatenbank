@@ -1462,11 +1462,11 @@ async function api(req, res, url) {
     }
   }
 
-  /* Wachen Register: Personalakten der angemeldeten Konten (ohne Spektral Rat und Schatten Leitung) mit absolvierten Prüfungen */
+  /* Wachen Register: Personalakten der angemeldeten Konten  mit absolvierten Prüfungen */
   if (p === '/api/guards' && method === 'GET') {
     const gu = need(req, 'guards');
     const list = Object.keys(db.users).map(function (k) { return db.users[k]; }).filter(function (x) {
-      return x && !x.ris && !x.untouchable && x.name !== MAIN && x.role !== 'editor' && x.role !== 'owner';
+      return x && !x.ris && !x.untouchable;
     }).map(function (x) {
       const g = db.guards[x.name] || {};
       return { key: x.name, display: dispName(x), sid: x.sid || '', label: x.groupLabel || (db.roles[x.role] || {}).label || x.role, rank: rankOf(x.role), created: x.created || '', blocked: !!x.blocked, expires: x.expires || 0, inv: !!x.inv, note: g.note || '', exams: Array.isArray(g.exams) ? g.exams : [] };
@@ -1477,7 +1477,7 @@ async function api(req, res, url) {
   m = /^\/api\/guards\/([^\/]{1,80})(?:\/exams(?:\/([a-f0-9]{6,20}))?)?$/.exec(p);
   if (m) {
     const gu = need(req, 'guards'), key = decodeURIComponent(m[1]), tu = db.users[key];
-    if (!tu || tu.ris || tu.untouchable || tu.name === MAIN || tu.role === 'editor' || tu.role === 'owner') return send(res, 404, { error: 'Dieses Konto hat keine Akte im Wachen Register.' });
+    if (!tu || tu.ris || tu.untouchable) return send(res, 404, { error: 'Dieses Konto hat keine Akte im Wachen Register.' });
     if (!isObj(db.guards[key])) db.guards[key] = {};
     const g = db.guards[key]; if (!Array.isArray(g.exams)) g.exams = [];
     const isExams = /\/exams/.test(p);
