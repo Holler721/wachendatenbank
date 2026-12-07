@@ -725,13 +725,13 @@ function genPassword() {
 
 
 /* ---------- Discord-Verknüpfung (OAuth2, nur Scope "identify") ---------- */
-const DC_ID = process.env.DISCORD_CLIENT_ID || '', DC_SECRET = process.env.DISCORD_CLIENT_SECRET || '';
+const DC_ID = String(process.env.DISCORD_CLIENT_ID || '').trim(), DC_SECRET = String(process.env.DISCORD_CLIENT_SECRET || '').trim();
 const DC_API = (process.env.DISCORD_API || 'https://discord.com/api/v10').replace(/\/+$/, '');
 const DC_AUTH = process.env.DISCORD_AUTHORIZE_URL || 'https://discord.com/oauth2/authorize';
 const DC_ON = !!(DC_ID && DC_SECRET);
 const dcStates = new Map();
 function baseUrl(req) {
-  if (process.env.PUBLIC_URL) return process.env.PUBLIC_URL.replace(/\/+$/, '');
+  if (process.env.PUBLIC_URL && process.env.PUBLIC_URL.trim()) { let pu = process.env.PUBLIC_URL.trim().replace(/\/+$/, ''); if (!/^https?:\/\//i.test(pu)) pu = 'https://' + pu; return pu; }
   const host = String((TRUST_PROXY && req.headers['x-forwarded-host']) || req.headers.host || 'localhost').split(',')[0].trim();
   return (isHttps(req) ? 'https://' : 'http://') + host;
 }
@@ -832,6 +832,7 @@ async function api(req, res, url) {
     return dcRedirect(res, 'ok');
   }
   if (p === '/api/discord/start' && method === 'POST') {
+    if (DC_ON && !/^\d{15,25}$/.test(DC_ID)) return send(res, 400, { error: 'DISCORD_CLIENT_ID ist ungültig: Es muss die reine Zahl (Application ID) aus dem Discord Developer Portal sein, ohne Leerzeichen oder Anführungszeichen.' });
     if (!DC_ON) return send(res, 400, { error: 'Discord ist auf diesem Server nicht eingerichtet.' });
     const b = await readBody(req), mode = b.mode === 'link' ? 'link' : 'login';
     let su = null;
