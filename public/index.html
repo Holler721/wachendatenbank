@@ -371,6 +371,7 @@ html.fx-wide .app{max-width:none}
       <button data-nav="auftraege"><span>Aktive Aufträge</span><small>SR-AU</small></button>
       <button data-nav="aufgaben" id="navTasks" hidden><span>Aufgaben</span><small>SR-AF</small></button>
       <button data-nav="archiv"><span>Archiv</span><small>SR-AR</small></button>
+      <button data-nav="wachen" id="navGuards" hidden><span>Wachen Register</span><small>SR-WR</small></button>
       <button data-nav="ris" id="navRis" hidden><span>RIS Kooperation</span><small>SR-RK</small></button>
       <button data-nav="ermittler" id="navInv" hidden><span>Jedi Ermittler</span><small>SR-JE</small></button>
       <button data-nav="logs" id="navLogs" hidden><span>Logs</span><small>SR-LG</small></button>
@@ -598,6 +599,15 @@ html.fx-wide .app{max-width:none}
       </section>
     </section>
 
+    <!-- WACHEN REGISTER -->
+    <section class="view" id="v-wachen" hidden>
+      <header class="head"><div class="t"><div class="eyebrow">SR-WR · WACHEN REGISTER</div><h1 class="sm" data-t="Wachen Register">Wachen Register</h1><p class="lead">Alle angemeldeten Konten (ohne Spektral Rat und Schatten Leitung) erscheinen automatisch als Personalakte. Absolvierte Prüfungen aus dem Archiv lassen sich anhängen.</p></div><div class="acts"><button class="btn sm" id="gRefresh" type="button">Aktualisieren</button></div></header>
+      <section class="panel">
+        <div class="toolbar"><div class="field"><label for="gQ">SUCHE</label><input id="gQ" type="search" placeholder="Name, Wächter ID, Gruppe oder Prüfung" autocomplete="off"></div></div>
+        <div id="gBody" style="display:grid;gap:10px"></div>
+      </section>
+    </section>
+
     <!-- RIS KOOPERATION -->
     <section class="view" id="v-ris" hidden>
       <header class="head"><div class="t"><div class="eyebrow">SR-RK · KOOPERATION MIT DEM RIS</div><h1 class="sm" data-t="RIS Kooperation">RIS Kooperation</h1><p class="lead" id="risLead">Berichtsaustausch zwischen den Wachen und dem RIS.</p></div><button class="btn" id="risRefresh">Aktualisieren</button></header>
@@ -704,7 +714,7 @@ function clone(o){return JSON.parse(JSON.stringify(o))}
 function num(v,d){v=+v;return isFinite(v)?v:d}
 
 /* ---------- Einzelrechte ---------- */
-var PL=[['tasks','Aufgaben','Aufgaben an Konten zuweisen'],['persons','Personen','Personen anlegen, ändern, entfernen'],['files','Akten','Akten bei Personen schreiben'],['reports','Berichte','Berichte schreiben und Anhänge hinzufügen'],['opsStart','Op. starten','Operationen starten'],['opsManage','Op. steuern','Operationen vorantreiben, umbenennen, Sichtbarkeit, abbrechen, archivieren'],['map','Karte','Galaxis Karte bearbeiten'],['others','Fremde Inhalte','Fremde Berichte, Akten und Anhänge ändern, deklassifizieren'],['config','Anpassung','Ränge, Labels und Berichtsarten ändern'],['lockdown','Notfall','UMBRA auslösen/beenden; bleibt bei UMBRA freigeschaltet'],['open','Offen lesen','Berichte der Stufe Offen lesen'],['intern','Intern lesen','Berichte der Stufe Intern lesen'],['secret','Vertraulich lesen','Berichte der Stufen Vertraulich und Geheim lesen'],['logs','Logs','Protokoll sehen: wer hat wann was gemacht'],['accounts','Konten','Konten anlegen, Gruppe zuweisen, Passwort zurücksetzen, löschen (nur mit Gruppen, deren Rechte man selbst hat)'],['groups','Gruppen','Gruppen und Rechte verwalten (nur Rechte, die man selbst hat)'],['ris','RIS Kooperation','Reiter „RIS Kooperation“ sehen und Berichte für „Wachen“ schreiben'],['archive','Archiv','Im Archiv Machtfähigkeiten und Aufgaben eintragen (lesen dürfen alle)'],['mark','Beschatten / KoS','Personen auf Beschattung oder KoS setzen und aufheben, Aufträge dazu schreiben']];
+var PL=[['tasks','Aufgaben','Aufgaben an Konten zuweisen'],['persons','Personen','Personen anlegen, ändern, entfernen'],['files','Akten','Akten bei Personen schreiben'],['reports','Berichte','Berichte schreiben und Anhänge hinzufügen'],['opsStart','Op. starten','Operationen starten'],['opsManage','Op. steuern','Operationen vorantreiben, umbenennen, Sichtbarkeit, abbrechen, archivieren'],['map','Karte','Galaxis Karte bearbeiten'],['others','Fremde Inhalte','Fremde Berichte, Akten und Anhänge ändern, deklassifizieren'],['config','Anpassung','Ränge, Labels und Berichtsarten ändern'],['lockdown','Notfall','UMBRA auslösen/beenden; bleibt bei UMBRA freigeschaltet'],['open','Offen lesen','Berichte der Stufe Offen lesen'],['intern','Intern lesen','Berichte der Stufe Intern lesen'],['secret','Vertraulich lesen','Berichte der Stufen Vertraulich und Geheim lesen'],['logs','Logs','Protokoll sehen: wer hat wann was gemacht'],['accounts','Konten','Konten anlegen, Gruppe zuweisen, Passwort zurücksetzen, löschen (nur mit Gruppen, deren Rechte man selbst hat)'],['groups','Gruppen','Gruppen und Rechte verwalten (nur Rechte, die man selbst hat)'],['ris','RIS Kooperation','Reiter „RIS Kooperation“ sehen und Berichte für „Wachen“ schreiben'],['archive','Archiv','Im Archiv Machtfähigkeiten und Aufgaben eintragen (lesen dürfen alle)'],['mark','Beschatten / KoS','Personen auf Beschattung oder KoS setzen und aufheben, Aufträge dazu schreiben'],['guards','Wachen Register','Reiter „Wachen Register“ sehen, Prüfungen an Personalakten der Konten anhängen']];
 var WRITE_P={persons:1,files:1,reports:1,opsStart:1},MANAGE_P={opsManage:1,map:1,others:1,config:1,lockdown:1};
 function P(k){if(S.hosted&&H.user)return !!(H.user.perms&&H.user.perms[k]);return WRITE_P[k]?!!S.canWrite:MANAGE_P[k]?!!S.canMap:false}
 
@@ -885,6 +895,7 @@ function applyRights(){
   var risOnly=!!(S.hosted&&H.user&&H.user.ris);
   $('#navRis').hidden=!(S.hosted&&H.user&&(risOnly||P('ris')));if(S.view==='ris'&&$('#navRis').hidden)go('dashboard');
   $$('#nav button').forEach(function(b){if(risOnly&&b.dataset.nav!=='ris'&&b.id!=='navKonto'&&b.id!=='navPref')b.hidden=true});
+  $('#navGuards').hidden=!(S.hosted&&H.user&&!risOnly&&H.user.perms&&H.user.perms.guards);if(S.view==='wachen'&&$('#navGuards').hidden)go('dashboard');
   $('#navTasks').hidden=!(S.hosted&&H.user&&!risOnly);if(S.view==='aufgaben'&&$('#navTasks').hidden)go('dashboard');
   $('#navInv').hidden=!(S.hosted&&H.user&&H.user.inv);if(S.view==='ermittler'&&$('#navInv').hidden)go('dashboard');
   $('#navLogs').hidden=!(S.hosted&&P('logs'));if(S.view==='logs'&&!(S.hosted&&P('logs')))go('dashboard');
@@ -944,7 +955,7 @@ function renderOpsMini(){
 }
 
 /* ---------- Einstellungen (pro Konto) ---------- */
-var NAVK=[['dashboard','Dashboard'],['register','Personenregister'],['berichte','Berichte'],['karte','Galaxis Karte'],['ops','Operationen'],['auftraege','Aktive Aufträge'],['archiv','Archiv'],['ris','RIS Kooperation'],['ermittler','Jedi Ermittler'],['logs','Logs'],['konto','Konto'],['aufgaben','Aufgaben']];
+var NAVK=[['dashboard','Dashboard'],['register','Personenregister'],['berichte','Berichte'],['karte','Galaxis Karte'],['ops','Operationen'],['auftraege','Aktive Aufträge'],['archiv','Archiv'],['wachen','Wachen Register'],['ris','RIS Kooperation'],['ermittler','Jedi Ermittler'],['logs','Logs'],['konto','Konto'],['aufgaben','Aufgaben']];
 var ACC=[['#c4c4c4','Grau (Standard)'],['#5aa0ff','Blau'],['#4dd6e6','Türkis'],['#5fd38d','Grün'],['#e0b84a','Gold'],['#ff8a3d','Orange'],['#b57cff','Violett'],['#ff6f9f','Rosa']];
 var PREF={};
 function prefDefault(){return {accent:'',density:'normal',nav:[],hide:[],theme:'dark',bg:'',font:'display',radius:'normal',scale:100,contrast:'normal',stars:true,ticker:true,scan:true,calm:false,noboot:false,wide:false,start:''}}
@@ -1646,7 +1657,7 @@ function umbraFlow(){
 $('#umBtn').addEventListener('click',function(){if(S.phase===2)umbraTo(0);else umbraFlow()});
 $('#umCancel').addEventListener('click',function(){setPhase(0)});
 
-var VIEWS={aufgaben:1,einstellungen:1,auftraege:1,dashboard:1,register:1,berichte:1,karte:1,ops:1,konto:1,logs:1,ermittler:1,ris:1,archiv:1};
+var VIEWS={aufgaben:1,einstellungen:1,auftraege:1,dashboard:1,register:1,berichte:1,karte:1,ops:1,konto:1,logs:1,ermittler:1,ris:1,archiv:1,wachen:1};
 /* ---------- RIS Kooperation ---------- */
 var RIS={data:{wachen:[],ris:[],write:{},side:'',others:false},edit:null,att:[]};
 var RISB=[['wachen','Berichts Austausch Wachen','Berichte der Wachen an das RIS'],['ris','Berichts Austausch RIS','Berichte des RIS an die Wachen']];
@@ -1865,6 +1876,56 @@ $('#invBody').addEventListener('submit',function(e){
   api(isNew?'POST':'PATCH',isNew?'/api/inv/'+INV.tab:'/api/inv/'+INV.tab+'/'+encodeURIComponent(INV.edit),d).then(function(){INV.edit=null;toast('Gespeichert.','cyan');loadInv()}).catch(apiErr);
 });
 
+
+/* ---------- Wachen Register: Personalakten der Konten mit Prüfungen ---------- */
+var G={data:{list:[],exams:[]},q:'',open:{},form:null,loaded:false};
+function gDay(d){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');return m?m[3]+'.'+m[2]+'.'+m[1]:esc(d||'')}
+function gForm(g,e){
+  var opts='<option value="">Eigene Prüfung (Name eingeben)</option>'+G.data.exams.map(function(x){return '<option value="'+esc(x.id)+'"'+(e&&e.ex===x.id?' selected':'')+'>'+esc(x.ti)+'</option>'}).join('');
+  return '<form class="fl" data-gform="'+esc(g.key)+'" data-eid="'+esc(e?e.id:'')+'" style="padding:12px;display:grid;gap:8px;margin:8px 0">'+
+   '<h4 style="margin:0;font-size:13px">'+(e?'Prüfung bearbeiten':'Prüfung anhängen')+'</h4>'+
+   '<div class="field"><label>PRÜFUNG (AUS DEM ARCHIV)</label><select data-gf="ex">'+opts+'</select></div>'+
+   '<div class="field"><label>NAME (NUR BEI EIGENER PRÜFUNG)</label><input data-gf="ti" type="text" maxlength="120" value="'+esc(e&&!e.ex?e.ti:'')+'"></div>'+
+   '<div class="field"><label>ABSOLVIERT AM</label><input data-gf="date" type="date" value="'+esc(e?e.date:new Date().toISOString().slice(0,10))+'"></div>'+
+   '<div class="field"><label>BEMERKUNG / ERGEBNIS</label><textarea data-gf="note" rows="3" maxlength="1000">'+esc(e?e.note||'':'')+'</textarea></div>'+
+   '<div style="display:flex;gap:8px"><button class="btn sm" type="submit">Speichern</button><button class="btn sm ghost" type="button" data-gact="cancel">Abbrechen</button></div></form>';
+}
+function gCard(g){
+  var ex=g.exams.slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date))});
+  var chips='<span class="chip vio">'+esc(g.label)+'</span> '+(g.inv?'<span class="chip">Jedi Ermittler</span> ':'')+(g.blocked?'<span class="chip red">gesperrt</span> ':'')+(g.expires?'<span class="chip">temporär</span> ':'');
+  var list=ex.length?ex.map(function(e){return '<div class="fl" style="padding:10px 12px;margin:6px 0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+esc(e.ti)+'</b><span class="muted" style="font-size:12px">'+gDay(e.date)+'</span></div>'+
+     (e.note?'<div style="font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px">'+esc(e.note)+'</div>':'')+
+     '<div class="muted" style="font-size:11px;margin-top:4px">eingetragen von '+esc(e.by||'')+' · '+esc(fDate(e.ts))+(e.edited?' · bearbeitet '+esc(fDate(e.edited)):'')+'</div>'+
+     '<div style="display:flex;gap:8px;margin-top:6px"><button class="btn sm ghost" data-gact="eedit" data-k="'+esc(g.key)+'" data-id="'+esc(e.id)+'">Bearbeiten</button><button class="btn sm danger" data-gact="edel" data-k="'+esc(g.key)+'" data-id="'+esc(e.id)+'">Entfernen</button></div></div>'}).join(''):'<p class="muted" style="font-size:13px;margin:6px 0">Noch keine Prüfung absolviert.</p>';
+  var f=G.form&&G.form.k===g.key?gForm(g,G.form.e?g.exams.filter(function(x){return x.id===G.form.e})[0]:null):'';
+  return '<details class="fl" data-gk="'+esc(g.key)+'"'+(G.open[g.key]?' open':'')+' style="padding:0"><summary style="padding:12px 14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;cursor:pointer"><span><b>'+esc(g.display)+'</b> <span class="muted" style="font-size:12px">· Wächter ID '+esc(g.sid)+'</span></span><span>'+chips+'<span class="chip">'+g.exams.length+' Prüfung'+(g.exams.length===1?'':'en')+'</span></span></summary>'+
+   '<div style="padding:0 14px 14px;border-top:1px solid var(--line)">'+
+   '<div class="muted" style="font-size:12px;margin:10px 0">Konto angelegt: '+(g.created?esc(fDate(g.created)):'unbekannt')+(g.expires?' · läuft ab: '+esc(fDate(g.expires)):'')+'</div>'+
+   '<h4 style="margin:8px 0 2px;font-size:13px">Absolvierte Prüfungen</h4>'+list+f+
+   (f?'':'<button class="btn sm" data-gact="eadd" data-k="'+esc(g.key)+'">+ Prüfung anhängen</button>')+
+   '<div class="field" style="margin-top:12px"><label>NOTIZ ZUR AKTE</label><textarea data-gnote="'+esc(g.key)+'" rows="3" maxlength="4000">'+esc(g.note||'')+'</textarea></div><button class="btn sm ghost" data-gact="note" data-k="'+esc(g.key)+'">Notiz speichern</button></div></details>';
+}
+function renderG(){
+  var q=G.q.toLowerCase(),L=G.data.list.filter(function(g){return !q||(g.display+' '+g.sid+' '+g.label+' '+g.exams.map(function(e){return e.ti}).join(' ')).toLowerCase().indexOf(q)>=0});
+  $('#gBody').innerHTML=L.length?L.map(gCard).join(''):'<p class="muted">'+(G.loaded?(G.data.list.length?'Keine Treffer.':'Es gibt noch keine Konten, die hier erscheinen.'):'Lade …')+'</p>';
+}
+function loadG(){api('GET','/api/guards').then(function(j){G.data=j;G.loaded=true;if(!G.form)renderG()}).catch(function(err){if(!(err&&err.code==='lockdown'))apiErr(err)})}
+$('#gRefresh').addEventListener('click',function(){G.form=null;loadG()});
+$('#gQ').addEventListener('input',function(){G.q=this.value.trim();renderG()});
+$('#gBody').addEventListener('toggle',function(e){var d=e.target;if(d&&d.dataset&&d.dataset.gk)G.open[d.dataset.gk]=d.open},true);
+$('#gBody').addEventListener('click',function(e){
+  var b=e.target.closest('[data-gact]');if(!b)return;var a=b.dataset.gact,k=b.dataset.k;
+  if(a==='eadd'){G.open[k]=true;G.form={k:k,e:null};renderG()}
+  else if(a==='eedit'){G.open[k]=true;G.form={k:k,e:b.dataset.id};renderG()}
+  else if(a==='cancel'){G.form=null;renderG()}
+  else if(a==='edel'){if(!confirm('Diese Prüfung von der Akte entfernen?'))return;api('DELETE','/api/guards/'+encodeURIComponent(k)+'/exams/'+encodeURIComponent(b.dataset.id)).then(function(){toast('Prüfung entfernt.','red');loadG()}).catch(apiErr)}
+  else if(a==='note'){var ta=$('#gBody').querySelector('[data-gnote="'+k.replace(/"/g,'\\"')+'"]');api('PATCH','/api/guards/'+encodeURIComponent(k),{note:ta?ta.value:''}).then(function(){toast('Notiz gespeichert.','cyan');loadG()}).catch(apiErr)}
+});
+$('#gBody').addEventListener('submit',function(e){
+  var f=e.target.closest('[data-gform]');if(!f)return;e.preventDefault();
+  var d={},k=f.dataset.gform,id=f.dataset.eid;f.querySelectorAll('[data-gf]').forEach(function(x){d[x.dataset.gf]=x.value});
+  api(id?'PATCH':'POST','/api/guards/'+encodeURIComponent(k)+'/exams'+(id?'/'+encodeURIComponent(id):''),d).then(function(){G.form=null;toast('Prüfung gespeichert.','cyan');loadG()}).catch(apiErr);
+});
 /* ---------- Archiv: Machtfähigkeiten und Prüfungen ---------- */
 var AR={tab:'powers',data:{powers:[],tasks:[],write:false,others:false},edit:null,q:'',icon:'',iconDirty:false,leaders:[]};
 var ARK={
@@ -1968,7 +2029,7 @@ function acts(){
   var a=[
    {l:'Dashboard',k:'Ansicht',f:function(){go('dashboard')}},{l:'Personenregister',k:'Ansicht',f:function(){go('register')}},
    {l:'Berichte',k:'Ansicht',f:function(){go('berichte')}},{l:'Galaxis Karte',k:'Ansicht',f:function(){go('karte')}},
-   {l:'Archiv',k:'Ansicht',f:function(){go('archiv')}},{l:'Aktive Aufträge',k:'Ansicht',f:function(){go('auftraege')}},{l:'Aufgaben',k:'Ansicht',f:function(){go('aufgaben')}},{l:'Einstellungen',k:'Ansicht',f:function(){go('einstellungen')}},{l:'RIS Kooperation',k:'Ansicht',f:function(){go('ris')}},{l:'Jedi Ermittler',k:'Ansicht',f:function(){if(S.hosted&&H.user&&H.user.inv)go('ermittler');else toast('Dafür fehlt die Freigabe „Jedi Ermittler“.','red')}},{l:'Operationen',k:'Ansicht',f:function(){go('ops')}},{l:'Logs',k:'Ansicht',f:function(){if(S.hosted&&P('logs'))go('logs');else toast('Dir fehlt das Recht „Logs“.','red')}},
+   {l:'Archiv',k:'Ansicht',f:function(){go('archiv')}},{l:'Wachen Register',k:'Ansicht',f:function(){go('wachen')}},{l:'Aktive Aufträge',k:'Ansicht',f:function(){go('auftraege')}},{l:'Aufgaben',k:'Ansicht',f:function(){go('aufgaben')}},{l:'Einstellungen',k:'Ansicht',f:function(){go('einstellungen')}},{l:'RIS Kooperation',k:'Ansicht',f:function(){go('ris')}},{l:'Jedi Ermittler',k:'Ansicht',f:function(){if(S.hosted&&H.user&&H.user.inv)go('ermittler');else toast('Dafür fehlt die Freigabe „Jedi Ermittler“.','red')}},{l:'Operationen',k:'Ansicht',f:function(){go('ops')}},{l:'Logs',k:'Ansicht',f:function(){if(S.hosted&&P('logs'))go('logs');else toast('Dir fehlt das Recht „Logs“.','red')}},
    {l:'UMBRA auslösen',k:'Aktion',f:function(){umbraFlow()}},{l:'UMBRA beenden',k:'Aktion',f:function(){umbraTo(0)}}];
   if(P('persons'))a.push({l:'Person hinzufügen',k:'Aktion',f:function(){go('register');$('#addP').click()}});
   if(P('map'))a.push({l:'Karte bearbeiten',k:'Aktion',f:function(){go('karte');enterEdit()}});
@@ -2001,7 +2062,7 @@ function go(v){
   if(S.hosted&&H.user&&H.user.ris&&v!=='ris'&&v!=='konto'&&v!=='einstellungen')v='ris';S.view=v;
   $$('.view').forEach(function(s){s.hidden=s.id!=='v-'+v});
   $$('#nav button').forEach(function(b){b.setAttribute('aria-current',b.dataset.nav===v?'page':'false')});
-  if(v==='register')renderRegister();if(v==='berichte')renderReports();if(v==='karte'){syncMap();renderNode()}if(v==='ops')renderOps();if(v==='konto')renderKonto();if(v==='aufgaben')renderTasks();if(v==='logs'){if(!(S.hosted&&P('logs'))){go('dashboard');return}loadLogs()}if(v==='ris'){if(!(S.hosted&&H.user&&(H.user.ris||P('ris')))){go('dashboard');return}RIS.edit=null;renderRis();loadRis()}if(v==='auftraege')renderOrders();if(v==='einstellungen')renderPrefs();if(v==='archiv'){if(!(S.hosted&&H.user&&!H.user.ris)){go('dashboard');return}AR.edit=null;renderAr();loadAr()}if(v==='ermittler'){if(!(S.hosted&&H.user&&H.user.inv)){go('dashboard');return}INV.edit=null;renderInv();loadInv()}
+  if(v==='register')renderRegister();if(v==='berichte')renderReports();if(v==='karte'){syncMap();renderNode()}if(v==='ops')renderOps();if(v==='konto')renderKonto();if(v==='aufgaben')renderTasks();if(v==='logs'){if(!(S.hosted&&P('logs'))){go('dashboard');return}loadLogs()}if(v==='ris'){if(!(S.hosted&&H.user&&(H.user.ris||P('ris')))){go('dashboard');return}RIS.edit=null;renderRis();loadRis()}if(v==='auftraege')renderOrders();if(v==='einstellungen')renderPrefs();if(v==='archiv'){if(!(S.hosted&&H.user&&!H.user.ris)){go('dashboard');return}AR.edit=null;renderAr();loadAr()}if(v==='wachen'){if(!(S.hosted&&H.user&&H.user.perms&&H.user.perms.guards)){go('dashboard');return}G.form=null;renderG();loadG()}if(v==='ermittler'){if(!(S.hosted&&H.user&&H.user.inv)){go('dashboard');return}INV.edit=null;renderInv();loadInv()}
   if(v==='dashboard'){renderDash();renderCards()}
   if(location.hash!=='#'+v){try{location.hash=v}catch(e){}}
   window.scrollTo(0,0);
@@ -2160,7 +2221,7 @@ function showLogin(){tkStop();S.startDone=false;applyPrefs(null);
   clearInterval(H.timer);hideLock();
   S.canWrite=false;S.canMap=false;S.role='Nur Lesen';S.persons=[];S.reports=[];ops=[];S.rep=null;S.repEdit=null;S.selP=null;H.rev=0;
   if(S.editing)leaveEdit();
-  $('#login').hidden=false;$('#logoutBtn').hidden=true;$('#navInv').hidden=true;$('#navRis').hidden=true;$$('#nav button').forEach(function(b){if(b.dataset.nav==='dashboard'||b.dataset.nav==='register'||b.dataset.nav==='berichte'||b.dataset.nav==='karte'||b.dataset.nav==='ops'||b.dataset.nav==='archiv')b.hidden=false});INV.data={covers:[],informants:[],talks:[]};$('#navKonto').hidden=true;$('#navLogs').hidden=true;
+  $('#login').hidden=false;$('#logoutBtn').hidden=true;$('#navInv').hidden=true;$('#navRis').hidden=true;$('#navGuards').hidden=true;$$('#nav button').forEach(function(b){if(b.dataset.nav==='dashboard'||b.dataset.nav==='register'||b.dataset.nav==='berichte'||b.dataset.nav==='karte'||b.dataset.nav==='ops'||b.dataset.nav==='archiv')b.hidden=false});INV.data={covers:[],informants:[],talks:[]};$('#navKonto').hidden=true;$('#navLogs').hidden=true;
   if(S.view==='konto')go('dashboard');
   applyRights();
 }

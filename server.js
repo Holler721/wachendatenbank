@@ -21,9 +21,9 @@ const COOKIE = 'sh_sess';
 
 const ROLES = { viewer: 1, agent: 2, editor: 3, owner: 4 };
 // Einzelrechte, pro Gruppe auf der Website (Konto -> Gruppen und Rechte) vergebbar
-const PERMS = ['persons', 'files', 'reports', 'opsStart', 'opsManage', 'map', 'others', 'config', 'lockdown', 'open', 'intern', 'secret', 'logs', 'accounts', 'groups', 'ris', 'archive', 'mark', 'tasks'];
+const PERMS = ['persons', 'files', 'reports', 'opsStart', 'opsManage', 'map', 'others', 'config', 'lockdown', 'open', 'intern', 'secret', 'logs', 'accounts', 'groups', 'ris', 'archive', 'mark', 'tasks', 'guards'];
 const ALLP = {}; PERMS.forEach(function (x) { ALLP[x] = true; });
-const PERM_LBL = { persons: 'Personen', files: 'Akten', reports: 'Berichte', opsStart: 'Op. starten', opsManage: 'Op. steuern', map: 'Karte', others: 'Fremde Inhalte', config: 'Anpassung', lockdown: 'Notfall', open: 'Offen lesen', intern: 'Intern lesen', secret: 'Vertraulich lesen', logs: 'Logs', accounts: 'Konten', groups: 'Gruppen', ris: 'RIS Kooperation', archive: 'Archiv', mark: 'Beschatten / KoS', tasks: 'Aufgaben zuweisen' };
+const PERM_LBL = { persons: 'Personen', files: 'Akten', reports: 'Berichte', opsStart: 'Op. starten', opsManage: 'Op. steuern', map: 'Karte', others: 'Fremde Inhalte', config: 'Anpassung', lockdown: 'Notfall', open: 'Offen lesen', intern: 'Intern lesen', secret: 'Vertraulich lesen', logs: 'Logs', accounts: 'Konten', groups: 'Gruppen', ris: 'RIS Kooperation', archive: 'Archiv', mark: 'Beschatten / KoS', tasks: 'Aufgaben zuweisen', guards: 'Wachen Register' };
 const WRITE_PERMS = ['persons', 'files', 'reports', 'opsStart'];            // früher „Schreiben“
 const MANAGE_PERMS = ['opsManage', 'map', 'others', 'config', 'lockdown'];  // früher „Verwalten“
 const RANK_MAX = 10, RANK_OWNER = 11, BUILTIN_RANK = { viewer: 1, agent: 2, editor: 3, owner: RANK_OWNER };
@@ -31,7 +31,7 @@ function cleanRank(x, def) { const n = Math.round(Number(x)); return isFinite(n)
 const BUILTIN = {
   viewer: { label: 'Schatten', perms: { open: true } },
   agent: { label: 'Phantom', perms: { persons: true, files: true, archive: true, reports: true, opsStart: true, open: true, intern: true } },
-  editor: { label: 'Spektral Rat', perms: { tasks: true, mark: true, persons: true, files: true, archive: true, reports: true, opsStart: true, opsManage: true, map: true, others: true, config: true, lockdown: true, open: true, intern: true, secret: true } },
+  editor: { label: 'Spektral Rat', perms: { guards: true, tasks: true, mark: true, persons: true, files: true, archive: true, reports: true, opsStart: true, opsManage: true, map: true, others: true, config: true, lockdown: true, open: true, intern: true, secret: true } },
   owner: { label: 'Schatten Leitung', perms: ALLP }
 };
 function upgradePerms(pm) { // Gespeicherte Rechte älterer Versionen (write/manage) umstellen
@@ -44,6 +44,7 @@ function upgradePerms(pm) { // Gespeicherte Rechte älterer Versionen (write/man
     pm = o;
   }
   if (!('archive' in pm)) { pm = Object.assign({}, pm, { archive: !!pm.persons }); } // Archiv: wer Personen schreibt, darf auch ins Archiv schreiben
+  if (!('guards' in pm)) { pm = Object.assign({}, pm, { guards: !!pm.opsManage }); } // Wachen Register: zunächst wer Operationen steuern darf (Spektral Rat)
   if (!('open' in pm)) { pm = Object.assign({}, pm, { open: true }); } // „Offen lesen“ war früher für alle erlaubt
   return pm;
 }
@@ -274,6 +275,7 @@ function normalizeDb() {
   if (!isObj(db.archive)) db.archive = {};
   if (!isObj(db.tasks)) db.tasks = {};
   if (!isObj(db.notes)) db.notes = {};
+  if (!isObj(db.guards)) db.guards = {};
   ['powers', 'tasks'].forEach(function (k) { if (!isObj(db.archive[k])) db.archive[k] = {}; });
   if (!Array.isArray(db.logs)) db.logs = [];
   if (!isObj(db.map)) db.map = { nodes: [], edges: [], rev: 1 };
@@ -1459,6 +1461,53 @@ async function api(req, res, url) {
       return send(res, 200, { ok: true });
     }
   }
+
+  /* Wachen Register: Personalakten der angemeldeten Konten (ohne Spektral Rat und Schatten Leitung) mit absolvierten Prüfungen */
+  if (p === '/api/guards' && method === 'GET') {
+    const gu = need(req, 'guards');
+    const list = Object.keys(db.users).map(function (k) { return db.users[k]; }).filter(function (x) {
+      return x && !x.ris && !x.untouchable && x.name !== MAIN && x.role !== 'editor' && x.role !== 'owner';
+    }).map(function (x) {
+      const g = db.guards[x.name] || {};
+      return { key: x.name, display: dispName(x), sid: x.sid || '', label: x.groupLabel || (db.roles[x.role] || {}).label || x.role, rank: rankOf(x.role), created: x.created || '', blocked: !!x.blocked, expires: x.expires || 0, inv: !!x.inv, note: g.note || '', exams: Array.isArray(g.exams) ? g.exams : [] };
+    }).sort(function (a, b) { return b.rank - a.rank || a.display.localeCompare(b.display, 'de'); });
+    const exams = Object.keys(db.archive.tasks).map(function (id) { return { id: id, ti: db.archive.tasks[id].ti }; }).sort(function (a, b) { return a.ti.localeCompare(b.ti, 'de'); });
+    return send(res, 200, { list: list, exams: exams, me: gu.name });
+  }
+  m = /^\/api\/guards\/([^\/]{1,80})(?:\/exams(?:\/([a-f0-9]{6,20}))?)?$/.exec(p);
+  if (m) {
+    const gu = need(req, 'guards'), key = decodeURIComponent(m[1]), tu = db.users[key];
+    if (!tu || tu.ris || tu.untouchable || tu.name === MAIN || tu.role === 'editor' || tu.role === 'owner') return send(res, 404, { error: 'Dieses Konto hat keine Akte im Wachen Register.' });
+    if (!isObj(db.guards[key])) db.guards[key] = {};
+    const g = db.guards[key]; if (!Array.isArray(g.exams)) g.exams = [];
+    const isExams = /\/exams/.test(p);
+    if (!isExams && method === 'PATCH') {
+      const b = await readBody(req); g.note = str(b.note, 4000);
+      logAct(gu, 'Wachen Register: Notiz geändert', dispName(tu)); bump();
+      return send(res, 200, { ok: true });
+    }
+    if (isExams) {
+      const clean = async function () {
+        const b = await readBody(req);
+        let ti = str(b.ti, 120), ex = typeof b.ex === 'string' ? b.ex : '';
+        if (ex) { const a = db.archive.tasks[ex]; if (!a) { const e = new Error('Diese Prüfung gibt es im Archiv nicht.'); e.status = 400; throw e; } ti = a.ti; } else ex = '';
+        if (!ti) { const e = new Error('Bitte eine Prüfung wählen oder einen Namen eingeben.'); e.status = 400; throw e; }
+        let date = str(b.date, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(Date.parse(date))) date = new Date().toISOString().slice(0, 10);
+        return { ex: ex, ti: ti, date: date, note: str(b.note, 1000) };
+      };
+      if (!m[2] && method === 'POST') {
+        if (g.exams.length >= 100) return send(res, 400, { error: 'Zu viele Prüfungen bei diesem Konto.' });
+        const o = await clean(); o.id = newId(); o.by = dispName(gu); o.bk = gu.name; o.ts = Date.now();
+        g.exams.push(o); logAct(gu, 'Wachen Register: Prüfung angehängt', dispName(tu) + ' · ' + o.ti); bump();
+        return send(res, 200, { ok: true, id: o.id });
+      }
+      const cur = g.exams.filter(function (x) { return x.id === m[2]; })[0];
+      if (!cur) return send(res, 404, { error: 'Prüfung nicht gefunden.' });
+      if (method === 'PATCH') { Object.assign(cur, await clean(), { edited: Date.now() }); logAct(gu, 'Wachen Register: Prüfung geändert', dispName(tu) + ' · ' + cur.ti); bump(); return send(res, 200, { ok: true }); }
+      if (method === 'DELETE') { g.exams = g.exams.filter(function (x) { return x !== cur; }); logAct(gu, 'Wachen Register: Prüfung entfernt', dispName(tu) + ' · ' + cur.ti); bump(); return send(res, 200, { ok: true }); }
+    }
+  }
   /* RIS Kooperation: Berichtsaustausch zwischen Wächtern und RIS */
   const wnoS = function (id) {
     const s = String(id || 'x'); let a = 2166136261, b = 5381, o = '';
@@ -1710,7 +1759,7 @@ async function api(req, res, url) {
       save();
       return send(res, 200, { ok: true, username: dispName(u), password: pw });
     }
-    if (method === 'DELETE') { logAct(me, 'Konto gelöscht', dispName(u) + ' (' + (u.sid || '-') + ')'); delete db.users[key]; save(); return send(res, 200, { ok: true }); }
+    if (method === 'DELETE') { logAct(me, 'Konto gelöscht', dispName(u) + ' (' + (u.sid || '-') + ')'); delete db.users[key]; delete db.guards[key]; save(); return send(res, 200, { ok: true }); }
   }
   return send(res, 404, { error: 'Nicht gefunden.' });
 }
