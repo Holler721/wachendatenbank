@@ -1918,7 +1918,7 @@ function gForm(g,e,kind){
      '<div style="display:flex;gap:8px"><button class="btn sm" type="submit">Speichern</button><button class="btn sm ghost" type="button" data-gact="cancel">Abbrechen</button></div></form>';
   }
   var opts='<option value="">Eigene Prüfung (Name eingeben)</option>'+G.data.exams.map(function(x){return '<option value="'+esc(x.id)+'"'+(e&&e.ex===x.id?' selected':'')+'>'+esc(x.ti)+'</option>'}).join('');
-  var tro='<option value="">— kein Ausbilder —</option>'+G.data.trainers.map(function(x){return '<option value="'+esc(x.key)+'"'+(e&&e.tr===x.key?' selected':'')+'>'+esc(x.display)+' · '+esc(x.sid)+'</option>'}).join('');
+  var tro='<option value="">— kein Ausbilder —</option>'+G.data.trainers.map(function(x){return '<option value="'+esc(x.key)+'"'+(e&&e.tr===x.key?' selected':'')+'>'+esc(x.display)+' · '+esc(x.label)+' · '+esc(x.sid)+'</option>'}).join('');
   return '<form class="fl" data-gform="'+esc(g.key)+'" data-col="exams" data-eid="'+esc(e?e.id:'')+'" style="padding:12px;display:grid;gap:8px;margin:8px 0">'+
    '<h4 style="margin:0;font-size:13px">'+(e?'Prüfung bearbeiten':'Prüfung anhängen')+'</h4>'+
    '<div class="field"><label>PRÜFUNG (AUS DEM ARCHIV)</label><select data-gf="ex">'+opts+'</select></div>'+
@@ -1956,7 +1956,7 @@ function gCard(g){
 }
 function gTrainersHtml(){
   var t=G.data.trainers;if(!t.length)return '';
-  return '<div class="fl" style="padding:10px 14px;font-size:13px"><b>Ausbilder</b> <span class="muted">(abgenommene Prüfungen)</span><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">'+t.map(function(x){return '<span class="chip">'+esc(x.display)+' · '+x.n+'</span>'}).join('')+'</div></div>';
+  return '<div class="fl" style="padding:10px 14px;font-size:13px"><b>Ausbilder</b> <span class="muted">(abgenommene Prüfungen)</span><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">'+t.map(function(x){return '<span class="chip" title="'+esc(x.label)+'">'+esc(x.display)+' · '+esc(x.label)+' · '+x.n+'</span>'}).join('')+'</div></div>';
 }
 function renderG(){
   var q=G.q.toLowerCase(),L=G.data.list.filter(function(g){return !q||(g.display+' '+g.sid+' '+g.label+' '+g.exams.map(function(e){return e.ti}).join(' ')+' '+g.events.map(function(e){return e.kind+' '+e.ti}).join(' ')).toLowerCase().indexOf(q)>=0});

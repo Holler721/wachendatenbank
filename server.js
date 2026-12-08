@@ -1515,7 +1515,7 @@ async function api(req, res, url) {
   };
   const isRat = function (x) { return /^ratsmitglied(er)?$/.test(String(x.groupLabel || (db.roles[x.role] || {}).label || '').trim().toLowerCase()); };
   // Ausbilder: Spektral Rat, Leitung und ernannte Wächter – nicht Mace Windu (unantastbar) und nicht die Gruppe „Ratsmitglied“
-  const isTrainer = function (x) { return !!x && !x.ris && !x.blocked && !x.untouchable && !isRat(x) && (x.role === 'editor' || x.role === 'owner' || !!(db.guards[x.name] && db.guards[x.name].trainer)); };
+  const isTrainer = function (x) { return !!x && !x.ris && !x.blocked && !x.untouchable && x.name !== MAIN && !isRat(x) && (x.role === 'editor' || x.role === 'owner' || !!(db.guards[x.name] && db.guards[x.name].trainer)); };
   const trainerRef = function (k) { const x = db.users[k]; return x ? { key: k, display: dispName(x), sid: x.sid || '' } : null; };
   const GEV = ['Beförderung', 'Verwarnung', 'Suspendierung', 'Degradierung', 'Lob', 'Sonstiges'];
   /* Wachen Register: Personalakten der angemeldeten Konten mit Prüfungen, Beförderungen/Verwarnungen und Ausbildern */
@@ -1528,7 +1528,7 @@ async function api(req, res, url) {
         events: Array.isArray(g.events) ? g.events : [] };
     }).sort(function (a, b) { return b.rank - a.rank || a.display.localeCompare(b.display, 'de'); });
     const cnt = {}; Object.keys(db.guards).forEach(function (k) { ((db.guards[k] || {}).exams || []).forEach(function (e) { if (e.tr) cnt[e.tr] = (cnt[e.tr] || 0) + 1; }); });
-    const trainers = Object.keys(db.users).map(function (k) { return db.users[k]; }).filter(isTrainer).map(function (x) { return { key: x.name, display: dispName(x), sid: x.sid || '', n: cnt[x.name] || 0 }; }).sort(function (a, b) { return a.display.localeCompare(b.display, 'de'); });
+    const trainers = Object.keys(db.users).map(function (k) { return db.users[k]; }).filter(isTrainer).map(function (x) { return { key: x.name, display: dispName(x), sid: x.sid || '', rank: rankOf(x.role), label: x.groupLabel || (db.roles[x.role] || {}).label || x.role, n: cnt[x.name] || 0 }; }).sort(function (a, b) { return b.rank - a.rank || a.display.localeCompare(b.display, 'de'); });
     const exams = Object.keys(db.archive.tasks).map(function (id) { return { id: id, ti: db.archive.tasks[id].ti }; }).sort(function (a, b) { return a.ti.localeCompare(b.ti, 'de'); });
     return send(res, 200, { list: list, exams: exams, trainers: trainers, kinds: GEV, me: gu.name });
   }
