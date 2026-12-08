@@ -606,6 +606,27 @@ function cleanMap(b) {
   return { nodes: nodes, edges: edges, rev: Date.now() };
 }
 
+
+/* ---------- Versionsverlauf (Personen und Berichte) ---------- */
+const HIST_MAX = 25;
+const HIST_LBL = { persons: { n: 'Name', r: 'Rang', s: 'Zugehörigkeit', p: 'Gefahrenlevel', l: 'Ort', note: 'Notiz', seen: 'Zuletzt gesehen', groups: 'Sichtbarkeit', sp: 'Spezies', look: 'Aussehen', extra: 'Weitere Felder' }, reports: { ti: 'Titel', t: 'Art', cls: 'Geheimhaltung', body: 'Text', extra: 'Zusatzfelder' } };
+function histVal(v) {
+  if (v === null || v === undefined) return '';
+  if (Array.isArray(v)) return v.map(function (x) { return x && typeof x === 'object' && 'k' in x ? x.k + ': ' + x.v : String(x); }).join('\n');
+  return String(v);
+}
+function histPush(cur, o, u, skip) { // merkt sich die alten Werte aller geänderten Felder
+  const old = {}; let any = false;
+  Object.keys(o).forEach(function (k) {
+    if (skip && skip.indexOf(k) >= 0) return;
+    if (JSON.stringify(o[k]) !== JSON.stringify(cur[k])) { old[k] = cur[k] === undefined ? null : JSON.parse(JSON.stringify(cur[k])); any = true; }
+  });
+  if (!any) return;
+  if (!Array.isArray(cur.hist)) cur.hist = [];
+  cur.hist.push({ id: crypto.randomBytes(4).toString('hex'), ts: Date.now(), bk: u.name, old: old });
+  while (cur.hist.length > HIST_MAX) cur.hist.shift();
+}
+
 /* ---------- HTTP ---------- */
 function headers(res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -639,6 +660,7 @@ function readBody(req) {
 function need(req, perm) {
   const u = sessionUser(req);
   if (!u) { const e = new Error('Bitte melde dich an.'); e.status = 401; throw e; }
+  { const nw = Date.now(); if (!u.seen || nw - u.seen > 300000) { u.seen = nw; save(); } } // zuletzt aktiv (höchstens alle 5 Minuten gespeichert)
   if (perm === 'owner' ? u.role !== 'owner' : (perm !== 'viewer' && !can(u, perm))) { const e = new Error('Dafür fehlen dir die Rechte.'); e.status = 403; throw e; }
   return u;
 }
@@ -963,9 +985,9 @@ async function api(req, res, url) {
     if (since === db.rev) return send(res, 200, { same: true, rev: db.rev });
     const me = sessionUser(req);
     const persons = Object.keys(db.persons).filter(function (id) { return canSee(me, db.persons[id]); })
-      .map(function (id) { const x = db.persons[id]; const dcT = declassOf('person', id); return Object.assign({ id: id }, x, { dc: dcT ? { by: sidDigits(db.declass[dcT].decSid) || db.declass[dcT].decName, ts: db.declass[dcT].ts, token: canDecl(me) ? dcT : undefined } : null, wia: wiaOut(x, me), docs: docsOut(x, me, ['watch', 'kos']), files: (Array.isArray(x.files) ? x.files : []).filter(function (f) { return canSee(me, f); }).map(function (f) { return Object.assign({}, f, { byName: authorId(f.by, f.byName), dc: fileDc(me, f) }); }) }); })
+      .map(function (id) { const x = db.persons[id]; const dcT = declassOf('person', id); return Object.assign({ id: id }, x, { hist: undefined, hn: (x.hist || []).length, dc: dcT ? { by: sidDigits(db.declass[dcT].decSid) || db.declass[dcT].decName, ts: db.declass[dcT].ts, token: canDecl(me) ? dcT : undefined } : null, wia: wiaOut(x, me), docs: docsOut(x, me, ['watch', 'kos']), files: (Array.isArray(x.files) ? x.files : []).filter(function (f) { return canSee(me, f); }).map(function (f) { return Object.assign({}, f, { byName: authorId(f.by, f.byName), dc: fileDc(me, f) }); }) }); })
       .sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
-    const reports = Object.keys(db.reports).map(function (id) { const x = db.reports[id]; const dcT = declassOf('report', id); return Object.assign({ id: id }, x, { byName: authorId(x.by, x.byName), dc: dcT ? { by: sidDigits(db.declass[dcT].decSid) || db.declass[dcT].decName, ts: db.declass[dcT].ts, token: canDecl(me) ? dcT : undefined } : null }, { files: (Array.isArray(x.files) ? x.files : []).filter(function (f) { return canSee(me, f); }).map(function (f) { return Object.assign({}, f, { byName: authorId(f.by, f.byName), dc: fileDc(me, f) }); }) }); })
+    const reports = Object.keys(db.reports).map(function (id) { const x = db.reports[id]; const dcT = declassOf('report', id); return Object.assign({ id: id }, x, { hist: undefined, hn: (x.hist || []).length, byName: authorId(x.by, x.byName), dc: dcT ? { by: sidDigits(db.declass[dcT].decSid) || db.declass[dcT].decName, ts: db.declass[dcT].ts, token: canDecl(me) ? dcT : undefined } : null }, { files: (Array.isArray(x.files) ? x.files : []).filter(function (f) { return canSee(me, f); }).map(function (f) { return Object.assign({}, f, { byName: authorId(f.by, f.byName), dc: fileDc(me, f) }); }) }); })
       .filter(function (r) { return canRead(me, r.cls); })
       .sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
     const orders = Object.keys(db.orders).map(function (id) { const x = db.orders[id]; return { id: id, ti: x.ti, target: x.target, why: x.why, desc: x.desc, by: authorId(x.bk, x.by), mine: x.bk === me.name, ts: x.ts, edited: x.edited || 0, wia: wiaOut(x, me, ['order']), docs: docsOut(x, me, ['order']) }; })
@@ -1187,6 +1209,7 @@ async function api(req, res, url) {
         else if (LBL[k]) ch.push(LBL[k] + ' geändert');
       });
       const before = cur.n;
+      histPush(cur, o, pu, ['watch', 'kos', 'watchWhy', 'kosWhy']);
       Object.assign(cur, o); if (cur.wia) { if (!cur.watch) delete cur.wia.watch; if (!cur.kos) delete cur.wia.kos; }
       if (ch.length) logAct(pu, 'Person geändert', before + ' (' + ch.join(', ') + ')'); bump();
       return send(res, 200, { ok: true });
@@ -1263,6 +1286,29 @@ async function api(req, res, url) {
       return send(res, 200, { token: tok, sent: b.sendRis === true && !u.ris && can(u, 'ris') });
     }
   }
+  const hm = /^\/api\/(persons|reports)\/([A-Za-z0-9_-]{1,40})\/(history|restore)$/.exec(p);
+  if (hm) {
+    const isP = hm[1] === 'persons', hu = need(req, isP ? 'persons' : 'reports');
+    const cur = isP ? db.persons[hm[2]] : db.reports[hm[2]];
+    if (!cur || !(isP ? canSee(hu, cur) : canRead(hu, cur.cls))) return send(res, 404, { error: isP ? 'Akte nicht gefunden.' : 'Bericht nicht gefunden.' });
+    if (!isP && cur.by !== hu.name && !can(hu, 'others')) return send(res, 403, { error: 'Fremde Berichte bearbeiten nur Gruppen mit dem Recht „Fremde Inhalte“.' });
+    const L = HIST_LBL[hm[1]], hist = Array.isArray(cur.hist) ? cur.hist : [];
+    if (hm[3] === 'history' && method === 'GET') {
+      return send(res, 200, { list: hist.slice().reverse().map(function (h) {
+        return { id: h.id, ts: h.ts, by: authorId(h.bk, ''), ch: Object.keys(h.old).filter(function (k) { return L[k]; }).map(function (k) { return { k: k, l: L[k], old: histVal(h.old[k]).slice(0, 4000), now: histVal(cur[k]).slice(0, 4000) }; }) };
+      }).filter(function (h) { return h.ch.length; }) });
+    }
+    if (hm[3] === 'restore' && method === 'POST') {
+      const b = await readBody(req), h = hist.filter(function (x) { return x.id === b.id; })[0];
+      if (!h) return send(res, 404, { error: 'Diese Version gibt es nicht mehr.' });
+      const now = {}; Object.keys(h.old).forEach(function (k) { if (L[k]) now[k] = h.old[k] === null ? (k === 'extra' || k === 'groups' ? [] : '') : h.old[k]; });
+      if (!isP && now.cls && !canRead(hu, now.cls)) return send(res, 403, { error: 'Diese Geheimhaltungsstufe darfst du nicht vergeben.' });
+      histPush(cur, now, hu, []);
+      Object.assign(cur, now); if (!isP) cur.edited = fullDate();
+      logAct(hu, isP ? 'Person: Version wiederhergestellt' : 'Bericht: Version wiederhergestellt', isP ? cur.n : cur.ti); bump();
+      return send(res, 200, { ok: true });
+    }
+  }
   const rm = /^\/api\/reports\/([A-Za-z0-9_-]{1,40})$/.exec(p);
   if (rm) {
     const u = need(req, 'reports');
@@ -1272,6 +1318,7 @@ async function api(req, res, url) {
     if (method === 'PATCH') {
       const o = cleanReport(await readBody(req), true);
       if (o.cls && !canRead(u, o.cls)) return send(res, 403, { error: 'Diese Geheimhaltungsstufe darfst du nicht vergeben.' });
+      histPush(cur, o, u, []);
       Object.assign(cur, o); cur.edited = fullDate(); logAct(u, 'Bericht geändert', cur.t + ' · ' + cur.cls + ': ' + cur.ti); bump();
       return send(res, 200, { ok: true });
     }
@@ -1466,51 +1513,101 @@ async function api(req, res, url) {
     const lbl = String(x.groupLabel || (db.roles[x.role] || {}).label || '').trim().toLowerCase();
     return !!(x.ris || x.untouchable || x.name === MAIN || /^ratsmitglied(er)?$/.test(lbl));
   };
-  /* Wachen Register: Personalakten der angemeldeten Konten  mit absolvierten Prüfungen */
+  const isTrainer = function (x) { return !!x && !x.ris && !x.blocked && (x.role === 'editor' || x.role === 'owner' || guardOut(x) || !!(db.guards[x.name] && db.guards[x.name].trainer)); };
+  const trainerRef = function (k) { const x = db.users[k]; return x ? { key: k, display: dispName(x), sid: x.sid || '' } : null; };
+  const GEV = ['Beförderung', 'Verwarnung', 'Suspendierung', 'Degradierung', 'Lob', 'Sonstiges'];
+  /* Wachen Register: Personalakten der angemeldeten Konten mit Prüfungen, Beförderungen/Verwarnungen und Ausbildern */
   if (p === '/api/guards' && method === 'GET') {
     const gu = need(req, 'guards');
-    const list = Object.keys(db.users).map(function (k) { return db.users[k]; }).filter(function (x) {
-      return x && !guardOut(x);
-    }).map(function (x) {
+    const list = Object.keys(db.users).map(function (k) { return db.users[k]; }).filter(function (x) { return x && !guardOut(x); }).map(function (x) {
       const g = db.guards[x.name] || {};
-      return { key: x.name, display: dispName(x), sid: x.sid || '', label: x.groupLabel || (db.roles[x.role] || {}).label || x.role, rank: rankOf(x.role), created: x.created || '', blocked: !!x.blocked, expires: x.expires || 0, inv: !!x.inv, note: g.note || '', exams: Array.isArray(g.exams) ? g.exams : [] };
+      return { key: x.name, display: dispName(x), sid: x.sid || '', label: x.groupLabel || (db.roles[x.role] || {}).label || x.role, rank: rankOf(x.role), created: x.created || '', blocked: !!x.blocked, expires: x.expires || 0, inv: !!x.inv, seen: x.seen || 0, trainer: !!g.trainer, note: g.note || '',
+        exams: (Array.isArray(g.exams) ? g.exams : []).map(function (e) { return Object.assign({}, e, { trainer: e.tr ? trainerRef(e.tr) : null }); }),
+        events: Array.isArray(g.events) ? g.events : [] };
     }).sort(function (a, b) { return b.rank - a.rank || a.display.localeCompare(b.display, 'de'); });
+    const cnt = {}; Object.keys(db.guards).forEach(function (k) { ((db.guards[k] || {}).exams || []).forEach(function (e) { if (e.tr) cnt[e.tr] = (cnt[e.tr] || 0) + 1; }); });
+    const trainers = Object.keys(db.users).map(function (k) { return db.users[k]; }).filter(isTrainer).map(function (x) { return { key: x.name, display: dispName(x), sid: x.sid || '', n: cnt[x.name] || 0 }; }).sort(function (a, b) { return a.display.localeCompare(b.display, 'de'); });
     const exams = Object.keys(db.archive.tasks).map(function (id) { return { id: id, ti: db.archive.tasks[id].ti }; }).sort(function (a, b) { return a.ti.localeCompare(b.ti, 'de'); });
-    return send(res, 200, { list: list, exams: exams, me: gu.name });
+    return send(res, 200, { list: list, exams: exams, trainers: trainers, kinds: GEV, me: gu.name });
   }
-  m = /^\/api\/guards\/([^\/]{1,80})(?:\/exams(?:\/([a-f0-9]{6,20}))?)?$/.exec(p);
+  m = /^\/api\/guards\/([^\/]{1,80})(?:\/(exams|events)(?:\/([a-f0-9]{6,20}))?)?$/.exec(p);
   if (m) {
-    const gu = need(req, 'guards'), key = decodeURIComponent(m[1]), tu = db.users[key];
+    const gu = need(req, 'guards'), key = decodeURIComponent(m[1]), tu = db.users[key], col = m[2] || '';
     if (!tu || guardOut(tu)) return send(res, 404, { error: 'Dieses Konto hat keine Akte im Wachen Register.' });
     if (!isObj(db.guards[key])) db.guards[key] = {};
-    const g = db.guards[key]; if (!Array.isArray(g.exams)) g.exams = [];
-    const isExams = /\/exams/.test(p);
-    if (!isExams && method === 'PATCH') {
-      const b = await readBody(req); g.note = str(b.note, 4000);
-      logAct(gu, 'Wachen Register: Notiz geändert', dispName(tu)); bump();
-      return send(res, 200, { ok: true });
+    const g = db.guards[key]; if (!Array.isArray(g.exams)) g.exams = []; if (!Array.isArray(g.events)) g.events = [];
+    if (!col && method === 'PATCH') {
+      const b = await readBody(req);
+      if ('note' in b) { g.note = str(b.note, 4000); logAct(gu, 'Wachen Register: Notiz geändert', dispName(tu)); }
+      if ('trainer' in b) { g.trainer = !!b.trainer; logAct(gu, g.trainer ? 'Wachen Register: Ausbilder ernannt' : 'Wachen Register: Ausbilder entzogen', dispName(tu)); }
+      bump(); return send(res, 200, { ok: true });
     }
-    if (isExams) {
+    if (col) {
+      const bad = function (msg) { const e = new Error(msg); e.status = 400; throw e; };
+      const day = function (v) { v = str(v, 10); return /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v)) ? v : new Date().toISOString().slice(0, 10); };
       const clean = async function () {
         const b = await readBody(req);
-        let ti = str(b.ti, 120), ex = typeof b.ex === 'string' ? b.ex : '';
-        if (ex) { const a = db.archive.tasks[ex]; if (!a) { const e = new Error('Diese Prüfung gibt es im Archiv nicht.'); e.status = 400; throw e; } ti = a.ti; } else ex = '';
-        if (!ti) { const e = new Error('Bitte eine Prüfung wählen oder einen Namen eingeben.'); e.status = 400; throw e; }
-        let date = str(b.date, 10);
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(Date.parse(date))) date = new Date().toISOString().slice(0, 10);
-        return { ex: ex, ti: ti, date: date, note: str(b.note, 1000) };
+        if (col === 'exams') {
+          let ti = str(b.ti, 120), ex = typeof b.ex === 'string' ? b.ex : '';
+          if (ex) { const a = db.archive.tasks[ex]; if (!a) bad('Diese Prüfung gibt es im Archiv nicht.'); ti = a.ti; } else ex = '';
+          if (!ti) bad('Bitte eine Prüfung wählen oder einen Namen eingeben.');
+          const tr = typeof b.tr === 'string' && b.tr && db.users[b.tr] && isTrainer(db.users[b.tr]) ? b.tr : '';
+          if (b.tr && !tr) bad('Dieses Konto ist kein Ausbilder.');
+          return { ex: ex, ti: ti, tr: tr, date: day(b.date), note: str(b.note, 1000) };
+        }
+        const kind = GEV.indexOf(b.kind) >= 0 ? b.kind : bad('Bitte eine Art wählen.');
+        const ti = str(b.ti, 120);
+        if (!ti && kind === 'Sonstiges') bad('Bitte einen Titel angeben.');
+        return { kind: kind, ti: ti, from: str(b.from, 60), to: str(b.to, 60), date: day(b.date), note: str(b.note, 1000) };
       };
-      if (!m[2] && method === 'POST') {
-        if (g.exams.length >= 100) return send(res, 400, { error: 'Zu viele Prüfungen bei diesem Konto.' });
+      const arr = g[col], one = col === 'exams' ? 'Prüfung' : 'Eintrag', max = col === 'exams' ? 100 : 200;
+      const nm = function (o) { return col === 'exams' ? o.ti : o.kind + (o.ti ? ': ' + o.ti : ''); };
+      if (!m[3] && method === 'POST') {
+        if (arr.length >= max) return send(res, 400, { error: 'Zu viele Einträge bei diesem Konto.' });
         const o = await clean(); o.id = newId(); o.by = dispName(gu); o.bk = gu.name; o.ts = Date.now();
-        g.exams.push(o); logAct(gu, 'Wachen Register: Prüfung angehängt', dispName(tu) + ' · ' + o.ti); bump();
+        arr.push(o); logAct(gu, 'Wachen Register: ' + one + ' angehängt', dispName(tu) + ' · ' + nm(o)); bump();
         return send(res, 200, { ok: true, id: o.id });
       }
-      const cur = g.exams.filter(function (x) { return x.id === m[2]; })[0];
-      if (!cur) return send(res, 404, { error: 'Prüfung nicht gefunden.' });
-      if (method === 'PATCH') { Object.assign(cur, await clean(), { edited: Date.now() }); logAct(gu, 'Wachen Register: Prüfung geändert', dispName(tu) + ' · ' + cur.ti); bump(); return send(res, 200, { ok: true }); }
-      if (method === 'DELETE') { g.exams = g.exams.filter(function (x) { return x !== cur; }); logAct(gu, 'Wachen Register: Prüfung entfernt', dispName(tu) + ' · ' + cur.ti); bump(); return send(res, 200, { ok: true }); }
+      const cur = arr.filter(function (x) { return x.id === m[3]; })[0];
+      if (!cur) return send(res, 404, { error: one + ' nicht gefunden.' });
+      if (method === 'PATCH') { Object.assign(cur, await clean(), { edited: Date.now() }); logAct(gu, 'Wachen Register: ' + one + ' geändert', dispName(tu) + ' · ' + nm(cur)); bump(); return send(res, 200, { ok: true }); }
+      if (method === 'DELETE') { g[col] = arr.filter(function (x) { return x !== cur; }); logAct(gu, 'Wachen Register: ' + one + ' entfernt', dispName(tu) + ' · ' + nm(cur)); bump(); return send(res, 200, { ok: true }); }
     }
+  }
+  /* Globale Suche */
+  if (p === '/api/search' && method === 'GET') {
+    const su = need(req, 'viewer');
+    const q = String(url.searchParams.get('q') || '').trim().toLowerCase().slice(0, 60);
+    if (q.length < 2 || su.ris) return send(res, 200, { list: [] });
+    const out = [], per = {};
+    const snip = function (t) { t = String(t || ''); const i = t.toLowerCase().indexOf(q); if (i < 0) return ''; const a = Math.max(0, i - 30); return (a ? '… ' : '') + t.slice(a, i + q.length + 50).replace(/\s+/g, ' ') + (t.length > i + q.length + 50 ? ' …' : ''); };
+    const add = function (k, id, ti, sub, fields, extra) {
+      if ((per[k] || 0) >= 8) return;
+      let hit = String(ti).toLowerCase().indexOf(q) >= 0, sn = '';
+      if (!hit) for (let i = 0; i < fields.length; i++) { sn = snip(fields[i]); if (sn) { hit = true; break; } }
+      if (!hit) return; per[k] = (per[k] || 0) + 1;
+      out.push(Object.assign({ k: k, id: id, ti: ti, sub: sub, sn: sn }, extra || {}));
+    };
+    const fx = function (arr) { return (Array.isArray(arr) ? arr : []).map(function (x) { return x && (x.k + ' ' + x.v); }); };
+    Object.keys(db.persons).forEach(function (id) {
+      const x = db.persons[id]; if (!canSee(su, x)) return;
+      const fl = (Array.isArray(x.files) ? x.files : []).filter(function (f) { return canSee(su, f); });
+      add('person', id, x.n, x.r + ' · ' + x.s, [x.note, x.sp, x.look, x.l].concat(fx(x.extra), fl.map(function (f) { return f.title + ' ' + f.text; })));
+    });
+    Object.keys(db.reports).forEach(function (id) {
+      const x = db.reports[id]; if (!canRead(su, x.cls)) return;
+      const fl = (Array.isArray(x.files) ? x.files : []).filter(function (f) { return canSee(su, f); });
+      add('report', id, x.ti, x.t + ' · ' + x.cls, [x.body].concat(fx(x.extra), fl.map(function (f) { return f.title + ' ' + f.text; })));
+    });
+    Object.keys(db.ops).forEach(function (id) { const x = db.ops[id]; if (canSee(su, x)) add('op', id, x.n, 'Operation · ' + (x.loc || ''), [x.loc, x.c]); });
+    Object.keys(db.orders).forEach(function (id) { const x = db.orders[id]; add('order', id, x.ti, 'Auftrag · ' + (x.target || ''), [x.target, x.why, x.desc]); });
+    Object.keys(db.archive.powers).forEach(function (id) { const x = db.archive.powers[id]; add('archive', id, x.n, 'Machtfähigkeit', [x.desc]); });
+    Object.keys(db.archive.tasks).forEach(function (id) { const x = db.archive.tasks[id]; add('archive', id, x.ti, 'Prüfung', [x.desc]); });
+    if (can(su, 'guards')) Object.keys(db.users).forEach(function (k) {
+      const x = db.users[k]; if (!x || guardOut(x)) return; const g = db.guards[k] || {};
+      add('guard', k, dispName(x), 'Wachen Register · Wächter ID ' + (x.sid || ''), [x.sid, g.note].concat((g.exams || []).map(function (e) { return e.ti + ' ' + e.note; }), (g.events || []).map(function (e) { return e.kind + ' ' + e.ti + ' ' + e.note; })));
+    });
+    return send(res, 200, { list: out.slice(0, 48) });
   }
   /* RIS Kooperation: Berichtsaustausch zwischen Wächtern und RIS */
   const wnoS = function (id) {

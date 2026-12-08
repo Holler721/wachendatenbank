@@ -259,6 +259,21 @@ canvas.map{width:100%;aspect-ratio:16/10;min-height:300px;display:block;border-r
 
 #pal{position:fixed;inset:0;z-index:80;background:rgba(5,5,5,.7);backdrop-filter:blur(4px);display:flex;justify-content:center;align-items:flex-start;padding:12vh 16px 16px}
 #pal[hidden]{display:none}
+.ovl{position:fixed;inset:0;z-index:85;background:rgba(5,5,5,.72);backdrop-filter:blur(4px);display:flex;justify-content:center;align-items:flex-start;padding:8vh 16px;overflow:auto}
+.ovl[hidden]{display:none}
+.ovl .box{width:min(760px,100%);background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.hv{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.hv pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 8px;font:inherit;font-size:13px;padding:8px;border-radius:8px;background:rgba(200,200,200,.06)}
+.hv .alt{border-left:3px solid #c2102f}.hv .neu{border-left:3px solid #5ec27a}
+a.xl{color:var(--acc);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-weight:600}
+.blk{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+.blk h4{margin:0 0 6px;font-size:12px;letter-spacing:.1em}
+#xlAc{position:fixed;z-index:90;background:var(--panel);border:1px solid var(--line2);border-radius:10px;padding:4px;min-width:220px;max-width:340px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#xlAc[hidden]{display:none}
+#xlAc button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:transparent;border:0;border-radius:8px;padding:8px 10px}
+#xlAc button.on,#xlAc button:hover{background:rgba(200,200,200,.18)}
+#pal li button small{display:block;opacity:.65;font-size:11px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:380px}
+
 #pal .box{width:min(560px,100%);background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 20px 80px rgba(0,0,0,.6)}
 #pal ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;max-height:320px;overflow-y:auto}
 #pal li button{width:100%;text-align:left;background:transparent;border:0;border-radius:8px;padding:10px 12px;display:flex;justify-content:space-between;gap:10px}
@@ -378,7 +393,7 @@ html.fx-wide .app{max-width:none}
       <button data-nav="konto" id="navKonto" hidden><span>Konto</span><small>SR-KT</small></button>
       <button data-nav="einstellungen" id="navPref"><span>Einstellungen</span><small>SR-ES</small></button>
     </nav>
-    <div class="foot">Befehlspalette <span class="kbd">Strg K</span><br>Notfall <span class="kbd">UMBRA</span></div>
+    <div class="foot">Suche &amp; Befehle <span class="kbd">Strg K</span><br>Notfall <span class="kbd">UMBRA</span></div>
   </aside>
 
   <div class="main">
@@ -389,6 +404,7 @@ html.fx-wide .app{max-width:none}
       <span>Verschlüsselte Sitzung</span>
       <span class="sp"></span>
       <span id="clock">--:--:--</span>
+      <button class="btn sm ghost" id="searchBtn" type="button" hidden title="Globale Suche (Strg K)">Suche</button>
       <button class="btn sm ghost" id="logoutBtn" hidden>Abmelden</button>
       <span>Tarnsektor 7</span>
     </div>
@@ -601,7 +617,7 @@ html.fx-wide .app{max-width:none}
 
     <!-- WACHEN REGISTER -->
     <section class="view" id="v-wachen" hidden>
-      <header class="head"><div class="t"><div class="eyebrow">SR-WR · WACHEN REGISTER</div><h1 class="sm" data-t="Wachen Register">Wachen Register</h1><p class="lead">Alle angemeldeten Konten (außer Haupt-Owner, Jedi Rat, Ratsmitgliedern und RIS-Konten) erscheinen automatisch als Personalakte. Absolvierte Prüfungen aus dem Archiv lassen sich anhängen.</p></div><div class="acts"><button class="btn sm" id="gRefresh" type="button">Aktualisieren</button></div></header>
+      <header class="head"><div class="t"><div class="eyebrow">SR-WR · WACHEN REGISTER</div><h1 class="sm" data-t="Wachen Register">Wachen Register</h1><p class="lead">Alle angemeldeten Konten (außer Haupt-Owner, Jedi Rat, Ratsmitgliedern und RIS-Konten) erscheinen automatisch als Personalakte. Daran hängst du Prüfungen (mit Ausbilder), Beförderungen und Verwarnungen. Zuletzt aktiv siehst du pro Konto.</p></div><div class="acts"><button class="btn sm" id="gRefresh" type="button">Aktualisieren</button></div></header>
       <section class="panel">
         <div class="toolbar"><div class="field"><label for="gQ">SUCHE</label><input id="gQ" type="search" placeholder="Name, Wächter ID, Gruppe oder Prüfung" autocomplete="off"></div></div>
         <div id="gBody" style="display:grid;gap:10px"></div>
@@ -649,6 +665,8 @@ html.fx-wide .app{max-width:none}
   </div>
 </div>
 
+<div id="hist" class="ovl" hidden role="dialog" aria-modal="true" aria-label="Versionsverlauf"><div class="box"></div></div>
+<div id="xlAc" hidden></div>
 <div id="pal" hidden role="dialog" aria-modal="true" aria-label="Befehlspalette">
   <div class="box"><input id="palIn" type="text" placeholder="Ansicht oder Aktion suchen" autocomplete="off"><ul id="palList"></ul></div>
 </div>
@@ -895,7 +913,7 @@ function applyRights(){
   var risOnly=!!(S.hosted&&H.user&&H.user.ris);
   $('#navRis').hidden=!(S.hosted&&H.user&&(risOnly||P('ris')));if(S.view==='ris'&&$('#navRis').hidden)go('dashboard');
   $$('#nav button').forEach(function(b){if(risOnly&&b.dataset.nav!=='ris'&&b.id!=='navKonto'&&b.id!=='navPref')b.hidden=true});
-  $('#navGuards').hidden=!(S.hosted&&H.user&&!risOnly&&H.user.perms&&H.user.perms.guards);if(S.view==='wachen'&&$('#navGuards').hidden)go('dashboard');
+  $('#navGuards').hidden=!(S.hosted&&H.user&&!risOnly&&H.user.perms&&H.user.perms.guards);$('#searchBtn').hidden=!(S.hosted&&H.user&&!risOnly);if(S.view==='wachen'&&$('#navGuards').hidden)go('dashboard');
   $('#navTasks').hidden=!(S.hosted&&H.user&&!risOnly);if(S.view==='aufgaben'&&$('#navTasks').hidden)go('dashboard');
   $('#navInv').hidden=!(S.hosted&&H.user&&H.user.inv);if(S.view==='ermittler'&&$('#navInv').hidden)go('dashboard');
   $('#navLogs').hidden=!(S.hosted&&P('logs'));if(S.view==='logs'&&!(S.hosted&&P('logs')))go('dashboard');
@@ -1336,7 +1354,7 @@ function renderReports(){
      '<div class="field"><label for="rC">GEHEIMHALTUNGSSTUFE</label><select id="rC">'+CLASSES.filter(function(c){return !S.hosted||P(CLSP[c])}).map(function(c){return '<option'+((d?d.cls:'Intern')===c?' selected':'')+'>'+c+'</option>'}).join('')+'</select>'+
        '<span class="muted" style="font-size:12px">Wer welche Stufe lesen darf, legt die Schatten Leitung unter Konto → Gruppen und Rechte fest (Offen lesen, Intern lesen, Vertraulich lesen).</span></div>'+
      '<div class="field"><label for="rB">TEXT</label><textarea id="rB" maxlength="8000" required>'+esc(d?d.body:'')+'</textarea>'+
-       '<span class="muted" style="font-size:12px">Leerzeile = neuer Absatz. Stellen in [[doppelten Klammern]] werden geschwärzt.</span></div>'+
+       '<span class="muted" style="font-size:12px">Leerzeile = neuer Absatz. Stellen in [[doppelten Klammern]] werden geschwärzt. Mit @[ verknüpfst du Personen, Berichte und Operationen.</span></div>'+
      '<div class="field"><label>ZUSATZFELDER (EIGENER TITEL)</label><div id="xList" style="display:grid;gap:8px">'+((d&&d.extra)||[]).map(xRow).join('')+'</div><div><button class="btn sm ghost" type="button" data-act="xadd">+ Zusatzfeld hinzufügen</button></div><span class="muted" style="font-size:12px">Eigene Felder mit selbst gewähltem Titel, z. B. Einsatzort, Zeugen, Beteiligte, Ergebnis. Stellen in [[doppelten Klammern]] werden auch hier geschwärzt.</span></div>'+
      '<div class="rtools"><button class="btn" type="submit">Speichern</button><button class="btn ghost" type="button" data-act="rCancel">Abbrechen</button></div></form>';
     return;
@@ -1877,55 +1895,225 @@ $('#invBody').addEventListener('submit',function(e){
 });
 
 
-/* ---------- Wachen Register: Personalakten der Konten mit Prüfungen ---------- */
-var G={data:{list:[],exams:[]},q:'',open:{},form:null,loaded:false};
+/* ---------- Wachen Register: Personalakten der Konten mit Prüfungen, Beförderungen/Verwarnungen und Ausbildern ---------- */
+var G={data:{list:[],exams:[],trainers:[],kinds:[]},q:'',open:{},form:null,loaded:false};
+var G_KC={'Beförderung':'cyan','Lob':'cyan','Verwarnung':'amber','Suspendierung':'red','Degradierung':'red','Sonstiges':''};
 function gDay(d){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');return m?m[3]+'.'+m[2]+'.'+m[1]:esc(d||'')}
-function gForm(g,e){
+function gSeen(t){
+  if(!t)return {txt:'Aktivität unbekannt (noch keine Anmeldung seit dem Update)',cls:'',days:-1};
+  var d=Math.floor((Date.now()-t)/864e5);
+  return {txt:'Zuletzt aktiv: '+fDate(t)+(d>=1?' (vor '+d+' Tag'+(d===1?'':'en')+')':' (heute)'),cls:d>=14?'red':d>=7?'amber':'',days:d};
+}
+function gTrName(e){return e.trainer?esc(e.trainer.display)+' · '+esc(e.trainer.sid):''}
+function gForm(g,e,kind){
+  if(kind==='events'){
+    var ko=G.data.kinds.map(function(x){return '<option'+(e&&e.kind===x?' selected':'')+'>'+esc(x)+'</option>'}).join('');
+    return '<form class="fl" data-gform="'+esc(g.key)+'" data-col="events" data-eid="'+esc(e?e.id:'')+'" style="padding:12px;display:grid;gap:8px;margin:8px 0">'+
+     '<h4 style="margin:0;font-size:13px">'+(e?'Eintrag bearbeiten':'Beförderung / Verwarnung eintragen')+'</h4>'+
+     '<div class="field"><label>ART</label><select data-gf="kind">'+ko+'</select></div>'+
+     '<div class="field"><label>TITEL / ANLASS</label><input data-gf="ti" type="text" maxlength="120" value="'+esc(e?e.ti||'':'')+'"></div>'+
+     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="field"><label>VON (RANG)</label><input data-gf="from" type="text" maxlength="60" value="'+esc(e?e.from||'':'')+'"></div><div class="field"><label>NACH (RANG)</label><input data-gf="to" type="text" maxlength="60" value="'+esc(e?e.to||'':'')+'"></div></div>'+
+     '<div class="field"><label>DATUM</label><input data-gf="date" type="date" value="'+esc(e?e.date:new Date().toISOString().slice(0,10))+'"></div>'+
+     '<div class="field"><label>BEGRÜNDUNG / BEMERKUNG</label><textarea data-gf="note" rows="3" maxlength="1000">'+esc(e?e.note||'':'')+'</textarea></div>'+
+     '<div style="display:flex;gap:8px"><button class="btn sm" type="submit">Speichern</button><button class="btn sm ghost" type="button" data-gact="cancel">Abbrechen</button></div></form>';
+  }
   var opts='<option value="">Eigene Prüfung (Name eingeben)</option>'+G.data.exams.map(function(x){return '<option value="'+esc(x.id)+'"'+(e&&e.ex===x.id?' selected':'')+'>'+esc(x.ti)+'</option>'}).join('');
-  return '<form class="fl" data-gform="'+esc(g.key)+'" data-eid="'+esc(e?e.id:'')+'" style="padding:12px;display:grid;gap:8px;margin:8px 0">'+
+  var tro='<option value="">— kein Ausbilder —</option>'+G.data.trainers.map(function(x){return '<option value="'+esc(x.key)+'"'+(e&&e.tr===x.key?' selected':'')+'>'+esc(x.display)+' · '+esc(x.sid)+'</option>'}).join('');
+  return '<form class="fl" data-gform="'+esc(g.key)+'" data-col="exams" data-eid="'+esc(e?e.id:'')+'" style="padding:12px;display:grid;gap:8px;margin:8px 0">'+
    '<h4 style="margin:0;font-size:13px">'+(e?'Prüfung bearbeiten':'Prüfung anhängen')+'</h4>'+
    '<div class="field"><label>PRÜFUNG (AUS DEM ARCHIV)</label><select data-gf="ex">'+opts+'</select></div>'+
    '<div class="field"><label>NAME (NUR BEI EIGENER PRÜFUNG)</label><input data-gf="ti" type="text" maxlength="120" value="'+esc(e&&!e.ex?e.ti:'')+'"></div>'+
+   '<div class="field"><label>AUSBILDER (HAT DIE PRÜFUNG ABGENOMMEN)</label><select data-gf="tr">'+tro+'</select></div>'+
    '<div class="field"><label>ABSOLVIERT AM</label><input data-gf="date" type="date" value="'+esc(e?e.date:new Date().toISOString().slice(0,10))+'"></div>'+
    '<div class="field"><label>BEMERKUNG / ERGEBNIS</label><textarea data-gf="note" rows="3" maxlength="1000">'+esc(e?e.note||'':'')+'</textarea></div>'+
    '<div style="display:flex;gap:8px"><button class="btn sm" type="submit">Speichern</button><button class="btn sm ghost" type="button" data-gact="cancel">Abbrechen</button></div></form>';
 }
 function gCard(g){
   var ex=g.exams.slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date))});
-  var chips='<span class="chip vio">'+esc(g.label)+'</span> '+(g.inv?'<span class="chip">Jedi Ermittler</span> ':'')+(g.blocked?'<span class="chip red">gesperrt</span> ':'')+(g.expires?'<span class="chip">temporär</span> ':'');
+  var ev=g.events.slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date))});
+  var sn=gSeen(g.seen);
+  var chips='<span class="chip vio">'+esc(g.label)+'</span> '+(g.trainer?'<span class="chip cyan">Ausbilder</span> ':'')+(g.inv?'<span class="chip">Jedi Ermittler</span> ':'')+(g.blocked?'<span class="chip red">gesperrt</span> ':'')+(g.expires?'<span class="chip">temporär</span> ':'')+(sn.days>=14?'<span class="chip red">inaktiv seit '+sn.days+' T</span> ':'');
   var list=ex.length?ex.map(function(e){return '<div class="fl" style="padding:10px 12px;margin:6px 0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+esc(e.ti)+'</b><span class="muted" style="font-size:12px">'+gDay(e.date)+'</span></div>'+
+     (e.trainer?'<div class="muted" style="font-size:12px;margin-top:2px">Ausbilder: '+gTrName(e)+'</div>':'')+
      (e.note?'<div style="font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px">'+esc(e.note)+'</div>':'')+
      '<div class="muted" style="font-size:11px;margin-top:4px">eingetragen von '+esc(e.by||'')+' · '+esc(fDate(e.ts))+(e.edited?' · bearbeitet '+esc(fDate(e.edited)):'')+'</div>'+
-     '<div style="display:flex;gap:8px;margin-top:6px"><button class="btn sm ghost" data-gact="eedit" data-k="'+esc(g.key)+'" data-id="'+esc(e.id)+'">Bearbeiten</button><button class="btn sm danger" data-gact="edel" data-k="'+esc(g.key)+'" data-id="'+esc(e.id)+'">Entfernen</button></div></div>'}).join(''):'<p class="muted" style="font-size:13px;margin:6px 0">Noch keine Prüfung absolviert.</p>';
-  var f=G.form&&G.form.k===g.key?gForm(g,G.form.e?g.exams.filter(function(x){return x.id===G.form.e})[0]:null):'';
+     '<div style="display:flex;gap:8px;margin-top:6px"><button class="btn sm ghost" data-gact="eedit" data-col="exams" data-k="'+esc(g.key)+'" data-id="'+esc(e.id)+'">Bearbeiten</button><button class="btn sm danger" data-gact="edel" data-col="exams" data-k="'+esc(g.key)+'" data-id="'+esc(e.id)+'">Entfernen</button></div></div>'}).join(''):'<p class="muted" style="font-size:13px;margin:6px 0">Noch keine Prüfung absolviert.</p>';
+  var elist=ev.length?ev.map(function(e){return '<div class="fl" style="padding:10px 12px;margin:6px 0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span><span class="chip '+(G_KC[e.kind]||'')+'">'+esc(e.kind)+'</span> <b>'+esc(e.ti||'')+'</b></span><span class="muted" style="font-size:12px">'+gDay(e.date)+'</span></div>'+
+     ((e.from||e.to)?'<div style="font-size:13px;margin-top:4px">'+esc(e.from||'?')+' → '+esc(e.to||'?')+'</div>':'')+
+     (e.note?'<div style="font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px">'+esc(e.note)+'</div>':'')+
+     '<div class="muted" style="font-size:11px;margin-top:4px">eingetragen von '+esc(e.by||'')+' · '+esc(fDate(e.ts))+(e.edited?' · bearbeitet '+esc(fDate(e.edited)):'')+'</div>'+
+     '<div style="display:flex;gap:8px;margin-top:6px"><button class="btn sm ghost" data-gact="eedit" data-col="events" data-k="'+esc(g.key)+'" data-id="'+esc(e.id)+'">Bearbeiten</button><button class="btn sm danger" data-gact="edel" data-col="events" data-k="'+esc(g.key)+'" data-id="'+esc(e.id)+'">Entfernen</button></div></div>'}).join(''):'<p class="muted" style="font-size:13px;margin:6px 0">Keine Einträge.</p>';
+  var fx=G.form&&G.form.k===g.key&&G.form.col==='exams'?gForm(g,G.form.e?g.exams.filter(function(x){return x.id===G.form.e})[0]:null,'exams'):'';
+  var fv=G.form&&G.form.k===g.key&&G.form.col==='events'?gForm(g,G.form.e?g.events.filter(function(x){return x.id===G.form.e})[0]:null,'events'):'';
+  var nProm=g.events.filter(function(e){return e.kind==='Beförderung'}).length,nWarn=g.events.filter(function(e){return e.kind==='Verwarnung'||e.kind==='Suspendierung'}).length;
   return '<details class="fl" data-gk="'+esc(g.key)+'"'+(G.open[g.key]?' open':'')+' style="padding:0"><summary style="padding:12px 14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;cursor:pointer"><span><b>'+esc(g.display)+'</b> <span class="muted" style="font-size:12px">· Wächter ID '+esc(g.sid)+'</span></span><span>'+chips+'<span class="chip">'+g.exams.length+' Prüfung'+(g.exams.length===1?'':'en')+'</span></span></summary>'+
    '<div style="padding:0 14px 14px;border-top:1px solid var(--line)">'+
-   '<div class="muted" style="font-size:12px;margin:10px 0">Konto angelegt: '+(g.created?esc(fDate(g.created)):'unbekannt')+(g.expires?' · läuft ab: '+esc(fDate(g.expires)):'')+'</div>'+
-   '<h4 style="margin:8px 0 2px;font-size:13px">Absolvierte Prüfungen</h4>'+list+f+
-   (f?'':'<button class="btn sm" data-gact="eadd" data-k="'+esc(g.key)+'">+ Prüfung anhängen</button>')+
+   '<div class="muted" style="font-size:12px;margin:10px 0">Konto angelegt: '+(g.created?esc(fDate(g.created)):'unbekannt')+(g.expires?' · läuft ab: '+esc(fDate(g.expires)):'')+'<br><span class="'+(sn.cls==='red'?'rd':'')+'" style="'+(sn.cls==='red'?'color:#ff6b81':sn.cls==='amber'?'color:#e0b050':'')+'">'+esc(sn.txt)+'</span></div>'+
+   '<label class="prchk" style="display:block;margin:6px 0"><input type="checkbox" data-gtrainer="'+esc(g.key)+'"'+(g.trainer?' checked':'')+'> Ausbilder: darf Prüfungen abnehmen</label>'+
+   '<h4 style="margin:12px 0 2px;font-size:13px">Beförderungen und Verwarnungen'+(nProm||nWarn?' <span class="muted" style="font-weight:400">('+nProm+' Beförderung'+(nProm===1?'':'en')+', '+nWarn+' Verwarnung'+(nWarn===1?'':'en')+')</span>':'')+'</h4>'+elist+fv+(fv?'':'<button class="btn sm" data-gact="eadd" data-col="events" data-k="'+esc(g.key)+'">+ Beförderung / Verwarnung</button>')+
+   '<h4 style="margin:16px 0 2px;font-size:13px">Absolvierte Prüfungen</h4>'+list+fx+(fx?'':'<button class="btn sm" data-gact="eadd" data-col="exams" data-k="'+esc(g.key)+'">+ Prüfung anhängen</button>')+
    '<div class="field" style="margin-top:12px"><label>NOTIZ ZUR AKTE</label><textarea data-gnote="'+esc(g.key)+'" rows="3" maxlength="4000">'+esc(g.note||'')+'</textarea></div><button class="btn sm ghost" data-gact="note" data-k="'+esc(g.key)+'">Notiz speichern</button></div></details>';
 }
-function renderG(){
-  var q=G.q.toLowerCase(),L=G.data.list.filter(function(g){return !q||(g.display+' '+g.sid+' '+g.label+' '+g.exams.map(function(e){return e.ti}).join(' ')).toLowerCase().indexOf(q)>=0});
-  $('#gBody').innerHTML=L.length?L.map(gCard).join(''):'<p class="muted">'+(G.loaded?(G.data.list.length?'Keine Treffer.':'Es gibt noch keine Konten, die hier erscheinen.'):'Lade …')+'</p>';
+function gTrainersHtml(){
+  var t=G.data.trainers;if(!t.length)return '';
+  return '<div class="fl" style="padding:10px 14px;font-size:13px"><b>Ausbilder</b> <span class="muted">(abgenommene Prüfungen)</span><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">'+t.map(function(x){return '<span class="chip">'+esc(x.display)+' · '+x.n+'</span>'}).join('')+'</div></div>';
 }
-function loadG(){api('GET','/api/guards').then(function(j){G.data=j;G.loaded=true;if(!G.form)renderG()}).catch(function(err){if(!(err&&err.code==='lockdown'))apiErr(err)})}
+function renderG(){
+  var q=G.q.toLowerCase(),L=G.data.list.filter(function(g){return !q||(g.display+' '+g.sid+' '+g.label+' '+g.exams.map(function(e){return e.ti}).join(' ')+' '+g.events.map(function(e){return e.kind+' '+e.ti}).join(' ')).toLowerCase().indexOf(q)>=0});
+  $('#gBody').innerHTML=(G.loaded&&!q?gTrainersHtml():'')+(L.length?L.map(gCard).join(''):'<p class="muted">'+(G.loaded?(G.data.list.length?'Keine Treffer.':'Es gibt noch keine Konten, die hier erscheinen.'):'Lade …')+'</p>');
+}
+function loadG(){api('GET','/api/guards').then(function(j){G.data=j;G.loaded=true;if(!G.form)renderG();if(G.focus){var d=$('#gBody').querySelector('[data-gk="'+G.focus.replace(/"/g,'\\"')+'"]');if(d){d.open=true;G.open[G.focus]=true;d.scrollIntoView({block:'center'})}G.focus=null}}).catch(function(err){if(!(err&&err.code==='lockdown'))apiErr(err)})}
 $('#gRefresh').addEventListener('click',function(){G.form=null;loadG()});
 $('#gQ').addEventListener('input',function(){G.q=this.value.trim();renderG()});
 $('#gBody').addEventListener('toggle',function(e){var d=e.target;if(d&&d.dataset&&d.dataset.gk)G.open[d.dataset.gk]=d.open},true);
+$('#gBody').addEventListener('change',function(e){var c=e.target.closest('[data-gtrainer]');if(!c)return;var k=c.dataset.gtrainer;api('PATCH','/api/guards/'+encodeURIComponent(k),{trainer:c.checked}).then(function(){toast(c.checked?'Als Ausbilder eingetragen.':'Ausbilder-Recht entzogen.','cyan');loadG()}).catch(apiErr)});
 $('#gBody').addEventListener('click',function(e){
-  var b=e.target.closest('[data-gact]');if(!b)return;var a=b.dataset.gact,k=b.dataset.k;
-  if(a==='eadd'){G.open[k]=true;G.form={k:k,e:null};renderG()}
-  else if(a==='eedit'){G.open[k]=true;G.form={k:k,e:b.dataset.id};renderG()}
+  var b=e.target.closest('[data-gact]');if(!b)return;var a=b.dataset.gact,k=b.dataset.k,col=b.dataset.col;
+  if(a==='eadd'){G.open[k]=true;G.form={k:k,col:col,e:null};renderG()}
+  else if(a==='eedit'){G.open[k]=true;G.form={k:k,col:col,e:b.dataset.id};renderG()}
   else if(a==='cancel'){G.form=null;renderG()}
-  else if(a==='edel'){if(!confirm('Diese Prüfung von der Akte entfernen?'))return;api('DELETE','/api/guards/'+encodeURIComponent(k)+'/exams/'+encodeURIComponent(b.dataset.id)).then(function(){toast('Prüfung entfernt.','red');loadG()}).catch(apiErr)}
+  else if(a==='edel'){if(!confirm('Diesen Eintrag von der Akte entfernen?'))return;api('DELETE','/api/guards/'+encodeURIComponent(k)+'/'+col+'/'+encodeURIComponent(b.dataset.id)).then(function(){toast('Eintrag entfernt.','red');loadG()}).catch(apiErr)}
   else if(a==='note'){var ta=$('#gBody').querySelector('[data-gnote="'+k.replace(/"/g,'\\"')+'"]');api('PATCH','/api/guards/'+encodeURIComponent(k),{note:ta?ta.value:''}).then(function(){toast('Notiz gespeichert.','cyan');loadG()}).catch(apiErr)}
 });
 $('#gBody').addEventListener('submit',function(e){
   var f=e.target.closest('[data-gform]');if(!f)return;e.preventDefault();
-  var d={},k=f.dataset.gform,id=f.dataset.eid;f.querySelectorAll('[data-gf]').forEach(function(x){d[x.dataset.gf]=x.value});
-  api(id?'PATCH':'POST','/api/guards/'+encodeURIComponent(k)+'/exams'+(id?'/'+encodeURIComponent(id):''),d).then(function(){G.form=null;toast('Prüfung gespeichert.','cyan');loadG()}).catch(apiErr);
+  var d={},k=f.dataset.gform,id=f.dataset.eid,col=f.dataset.col||'exams';f.querySelectorAll('[data-gf]').forEach(function(x){d[x.dataset.gf]=x.value});
+  api(id?'PATCH':'POST','/api/guards/'+encodeURIComponent(k)+'/'+col+(id?'/'+encodeURIComponent(id):''),d).then(function(){G.form=null;toast('Gespeichert.','cyan');loadG()}).catch(apiErr);
 });
+
+/* ---------- Verknüpfungen (@[Name]), Erwähnt in, Versionsverlauf, Sprung aus der Suche ---------- */
+function xlFind(name){
+  var lc=String(name||'').trim().toLowerCase(),i;if(!lc)return null;
+  for(i=0;i<S.persons.length;i++)if(String(S.persons[i].n).toLowerCase()===lc)return {k:'person',id:S.persons[i].id};
+  for(i=0;i<S.reports.length;i++)if(String(S.reports[i].ti).toLowerCase()===lc)return {k:'report',id:S.reports[i].id};
+  for(i=0;i<ops.length;i++)if(String(ops[i].n).toLowerCase()===lc)return {k:'op',id:ops[i].id};
+  return null;
+}
+function xlGo(k,id){
+  if(k==='person'){S.add=false;S.editP=null;S.selP=id;go('register')}
+  else if(k==='report'){S.tab='Alle';S.rep=id;S.repEdit=null;S.rfEdit=null;go('berichte')}
+  else if(k==='op')go('ops');
+  else if(k==='order')go('auftraege');
+  else if(k==='archive')go('archiv');
+  else if(k==='guard'){G.focus=id;go('wachen')}
+}
+var XL_RE=/@\[([^\]\n]{1,80})\]/g;
+function linkify(root){
+  if(!root)return;
+  var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
+    if(n.nodeValue.indexOf('@[')<0)return NodeFilter.FILTER_REJECT;
+    var e=n.parentNode;while(e&&e!==root){if(/^(TEXTAREA|INPUT|SCRIPT|STYLE|A|BUTTON|SELECT)$/.test(e.nodeName))return NodeFilter.FILTER_REJECT;e=e.parentNode}
+    return NodeFilter.FILTER_ACCEPT}}),list=[],n;
+  while((n=w.nextNode()))list.push(n);
+  list.forEach(function(t){
+    var txt=t.nodeValue,last=0,m,frag=document.createDocumentFragment();XL_RE.lastIndex=0;
+    while((m=XL_RE.exec(txt))){
+      var f=xlFind(m[1]);if(!f)continue;
+      if(m.index>last)frag.appendChild(document.createTextNode(txt.slice(last,m.index)));
+      var a=document.createElement('a');a.className='xl';a.href='#';a.dataset.xl=f.k+'|'+f.id;a.textContent=m[1];a.title='Zur Verknüpfung springen';frag.appendChild(a);last=m.index+m[0].length;
+    }
+    if(!last)return;
+    if(last<txt.length)frag.appendChild(document.createTextNode(txt.slice(last)));
+    t.parentNode.replaceChild(frag,t);
+  });
+}
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a.xl');if(!a)return;e.preventDefault();var d=a.dataset.xl.split('|');xlGo(d[0],d.slice(1).join('|'))});
+function xlTexts(){ // alle sichtbaren Texte, in denen Verknüpfungen stehen können
+  var o=[];
+  S.reports.forEach(function(r){var t=[r.body].concat((r.extra||[]).map(function(x){return x.v}),(r.files||[]).map(function(f){return f.text}));o.push({k:'report',id:r.id,t:r.ti,s:t.join('\n')})});
+  S.persons.forEach(function(p){var t=[p.note,p.look].concat((p.extra||[]).map(function(x){return x.v}),(p.files||[]).map(function(f){return f.text}));o.push({k:'person',id:p.id,t:'Akte: '+p.n,s:t.join('\n')})});
+  (S.orders||[]).forEach(function(a){o.push({k:'order',id:a.id,t:'Auftrag: '+a.ti,s:[a.desc,a.why].join('\n')})});
+  return o;
+}
+function backlinks(kind,id,name){
+  var lc=String(name).toLowerCase(),out=[];
+  xlTexts().forEach(function(x){
+    if(x.k===kind&&x.id===id)return;var re=/@\[([^\]\n]{1,80})\]/g,m,hit=false;
+    while((m=re.exec(x.s)))if(m[1].trim().toLowerCase()===lc){hit=true;break}
+    if(hit)out.push(x);
+  });
+  return out;
+}
+function setBlk(root,id,html,sig){
+  var ex=root.querySelector('[data-blk="'+id+'"]');
+  if(!html){if(ex)ex.remove();return}
+  if(ex&&ex.dataset.sig===sig)return;
+  if(ex)ex.remove();
+  var d=document.createElement('div');d.className='blk';d.dataset.blk=id;d.dataset.sig=sig;d.innerHTML=html;root.appendChild(d);
+}
+function blkHtml(kind,id,name,hn,canHist){
+  var bl=backlinks(kind,id,name),h='';
+  if(bl.length)h+='<h4>ERWÄHNT IN</h4><div style="display:flex;flex-wrap:wrap;gap:6px">'+bl.map(function(x){return '<a class="chip xl" href="#" data-xl="'+esc(x.k+'|'+x.id)+'">'+esc(x.t)+'</a>'}).join('')+'</div>';
+  if(canHist&&hn>0)h+='<div style="margin-top:8px"><button class="btn sm ghost" type="button" data-hist="'+esc(kind+'|'+id)+'">Versionsverlauf ('+hn+')</button></div>';
+  return {html:h,sig:h};
+}
+function decorate(){
+  var pd=$('#pDetail'),rd=$('#reader');
+  if(pd){var p=!S.add&&!S.editP&&S.selP?find(S.selP):null;
+    if(p){var b=blkHtml('person',p.id,p.n,p.hn||0,P('persons'));setBlk(pd,'x',b.html,b.sig)}else setBlk(pd,'x','','')}
+  if(rd){var d=!S.repEdit&&S.rep?repById(S.rep):null;
+    if(d){var b2=blkHtml('report',d.id,d.ti,d.hn||0,P('reports'));setBlk(rd,'x',b2.html,b2.sig)}else setBlk(rd,'x','','')}
+  ['#pDetail','#reader','#v-auftraege','#v-ops','#v-wachen','#v-ris','#v-archiv'].forEach(function(q){linkify($(q))});
+}
+var decBusy=false,decObs=null;
+function runDecorate(){if(decBusy)return;decBusy=true;try{decorate()}catch(e){}finally{if(decObs)decObs.takeRecords();decBusy=false}}
+decObs=new MutationObserver(function(){runDecorate()});
+['#pDetail','#reader','#v-auftraege','#v-ops','#v-wachen','#v-ris','#v-archiv'].forEach(function(q){var e=$(q);if(e)decObs.observe(e,{childList:true,subtree:true,characterData:true})});
+/* Versionsverlauf */
+function openHist(kind,id){
+  var isP=kind==='person',base='/api/'+(isP?'persons':'reports')+'/'+encodeURIComponent(id);
+  api('GET',base+'/history').then(function(j){
+    var box=$('#hist .box');
+    box.innerHTML='<div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><h3 style="margin:0">Versionsverlauf</h3><button class="btn sm ghost" type="button" data-hclose="1">Schließen</button></div>'+
+     '<p class="muted" style="margin:0;font-size:12px">Die letzten Änderungen mit dem jeweils vorherigen Stand. Beim Wiederherstellen wird der heutige Stand selbst als neue Version gesichert.</p>'+
+     (j.list.length?j.list.map(function(h){return '<div class="hv"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+esc(fDate(h.ts))+'</b><span class="muted" style="font-size:12px">von Wächter ID '+esc(h.by)+'</span></div>'+
+        h.ch.map(function(c){return '<div class="muted" style="font-size:11px;letter-spacing:.1em;margin-top:6px">'+esc(c.l.toUpperCase())+'</div><div style="font-size:11px;opacity:.7">Vorher</div><pre class="alt">'+(c.old?esc(c.old):'<i>(leer)</i>')+'</pre><div style="font-size:11px;opacity:.7">Aktuell</div><pre class="neu">'+(c.now?esc(c.now):'<i>(leer)</i>')+'</pre>'}).join('')+
+        '<button class="btn sm" type="button" data-hrest="'+esc(h.id)+'" data-hk="'+esc(kind+'|'+id)+'">Stand vor dieser Änderung wiederherstellen</button></div>'}).join(''):'<p class="muted">Noch keine Änderungen gespeichert.</p>');
+    $('#hist').hidden=false;
+  }).catch(apiErr);
+}
+$('#hist').addEventListener('click',function(e){
+  if(e.target===this||e.target.closest('[data-hclose]')){this.hidden=true;return}
+  var b=e.target.closest('[data-hrest]');if(!b)return;
+  if(!confirm('Diesen früheren Stand wiederherstellen?'))return;
+  var d=b.dataset.hk.split('|'),isP=d[0]==='person';
+  api('POST','/api/'+(isP?'persons':'reports')+'/'+encodeURIComponent(d[1])+'/restore',{id:b.dataset.hrest}).then(function(){$('#hist').hidden=true;return loadData(true)}).then(function(){if(isP)renderRegister();else renderReports();toast('Stand wiederhergestellt.','cyan')}).catch(apiErr);
+});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-hist]');if(!b)return;var d=b.dataset.hist.split('|');openHist(d[0],d.slice(1).join('|'))});
+addEventListener('keydown',function(e){if(e.key==='Escape'){$('#hist').hidden=true;$('#xlAc').hidden=true}});
+/* Autovervollständigung für @[ in Textfeldern */
+var xlAcSel=0,xlAcTa=null,xlAcItems=[],xlAcPart='';
+function xlAcHide(){$('#xlAc').hidden=true;xlAcTa=null}
+function xlAcShow(ta,part){
+  if(part===null)part=xlAcPart;else xlAcPart=part;
+  var q=part.toLowerCase(),c=[];
+  S.persons.forEach(function(p){c.push({n:p.n,k:'Person'})});S.reports.forEach(function(r){c.push({n:r.ti,k:'Bericht'})});ops.forEach(function(o){c.push({n:o.n,k:'Operation'})});
+  xlAcItems=c.filter(function(x){return !q||String(x.n).toLowerCase().indexOf(q)>=0}).sort(function(a,b){var ap=String(a.n).toLowerCase().indexOf(q)===0?0:1,bp=String(b.n).toLowerCase().indexOf(q)===0?0:1;return ap-bp||String(a.n).localeCompare(String(b.n),'de')}).slice(0,8);
+  if(!xlAcItems.length){xlAcHide();return}
+  xlAcTa=ta;xlAcSel=Math.min(xlAcSel,xlAcItems.length-1);
+  var r=ta.getBoundingClientRect(),el=$('#xlAc');
+  el.innerHTML=xlAcItems.map(function(x,i){return '<button type="button" class="'+(i===xlAcSel?'on':'')+'" data-xi="'+i+'"><span>'+esc(x.n)+'</span><span class="mono muted" style="font-size:10px">'+x.k+'</span></button>'}).join('');
+  el.style.left=Math.max(8,Math.min(r.left,innerWidth-350))+'px';el.style.top=Math.min(r.bottom+4,innerHeight-260)+'px';el.hidden=false;
+}
+function xlAcPick(i){
+  var ta=xlAcTa,x=xlAcItems[i];if(!ta||!x)return;
+  var pos=ta.selectionStart,before=ta.value.slice(0,pos),m=/@\[([^\]\n]{0,40})$/.exec(before);if(!m)return;
+  var ins='@['+x.n+']',nv=before.slice(0,m.index)+ins+ta.value.slice(pos);
+  ta.value=nv;var np=m.index+ins.length;ta.setSelectionRange(np,np);ta.dispatchEvent(new Event('input',{bubbles:true}));xlAcHide();ta.focus();
+}
+document.addEventListener('input',function(e){
+  var ta=e.target;if(!ta||ta.tagName!=='TEXTAREA'||!(S.hosted&&H.user))return;
+  var before=ta.value.slice(0,ta.selectionStart),m=/@\[([^\]\n]{0,40})$/.exec(before);
+  if(!m){xlAcHide();return}xlAcSel=0;xlAcShow(ta,m[1]);
+});
+document.addEventListener('keydown',function(e){
+  if($('#xlAc').hidden)return;
+  if(e.key==='ArrowDown'){xlAcSel=Math.min(xlAcItems.length-1,xlAcSel+1);xlAcShow(xlAcTa,null);e.preventDefault()}
+  else if(e.key==='ArrowUp'){xlAcSel=Math.max(0,xlAcSel-1);xlAcShow(xlAcTa,null);e.preventDefault()}
+  else if(e.key==='Tab'||e.key==='Enter'){xlAcPick(xlAcSel);e.preventDefault();e.stopPropagation()}
+},true);
+$('#xlAc').addEventListener('mousedown',function(e){var b=e.target.closest('[data-xi]');if(b){e.preventDefault();xlAcPick(+b.dataset.xi)}});
+
 /* ---------- Archiv: Machtfähigkeiten und Prüfungen ---------- */
 var AR={tab:'powers',data:{powers:[],tasks:[],write:false,others:false},edit:null,q:'',icon:'',iconDirty:false,leaders:[]};
 var ARK={
@@ -2035,15 +2223,19 @@ function acts(){
   if(P('map'))a.push({l:'Karte bearbeiten',k:'Aktion',f:function(){go('karte');enterEdit()}});
   return a;
 }
-var palSel=0,palItems=[];
+var palSel=0,palItems=[],palRes=[],palTimer=0,palBusy=false;
+var XL_KIND={person:'Person',report:'Bericht',op:'Operation',order:'Auftrag',archive:'Archiv',guard:'Wachen Register'};
 function renderPal(){
-  var q=$('#palIn').value.toLowerCase();palItems=acts().filter(function(a){return a.l.toLowerCase().indexOf(q)>-1});palSel=Math.min(palSel,Math.max(palItems.length-1,0));
-  $('#palList').innerHTML=palItems.map(function(a,i){return '<li><button class="'+(i===palSel?'on':'')+'" data-i="'+i+'"><span>'+a.l+'</span><span class="mono muted" style="font-size:10px">'+a.k+'</span></button></li>'}).join('')||'<li class="muted" style="padding:10px 12px">Nichts gefunden.</li>';
+  var q=$('#palIn').value.toLowerCase();palItems=acts().filter(function(a){return a.l.toLowerCase().indexOf(q)>-1}).concat(q.length>=2?palRes.map(function(r){return {l:r.ti,k:XL_KIND[r.k]||r.k,sn:String(r.sn||r.sub).replace(/@\[([^\]]*)\]/g,'$1'),f:function(){xlGo(r.k,r.id)}}}):[]);palSel=Math.min(palSel,Math.max(palItems.length-1,0));
+  $('#palList').innerHTML=palItems.map(function(a,i){return '<li><button class="'+(i===palSel?'on':'')+'" data-i="'+i+'"><span>'+esc(a.l)+(a.sn?'<small>'+esc(a.sn)+'</small>':'')+'</span><span class="mono muted" style="font-size:10px">'+esc(a.k)+'</span></button></li>'}).join('')||'<li class="muted" style="padding:10px 12px">'+(palBusy?'Suche …':'Nichts gefunden.')+'</li>';
 }
-function openPal(){$('#pal').hidden=false;$('#palIn').value='';palSel=0;renderPal();$('#palIn').focus()}
+function openPal(){$('#pal').hidden=false;$('#palIn').value='';palSel=0;palRes=[];renderPal();$('#palIn').focus()}
 function closePal(){$('#pal').hidden=true}
 function runPal(i){var a=palItems[i];if(a){closePal();a.f()}}
-$('#palIn').addEventListener('input',function(){palSel=0;renderPal()});
+$('#palIn').addEventListener('input',function(){palSel=0;renderPal();clearTimeout(palTimer);var q=this.value.trim();
+  if(q.length<2||!(S.hosted&&H.user)){palRes=[];palBusy=false;return}
+  palBusy=true;palTimer=setTimeout(function(){api('GET','/api/search?q='+encodeURIComponent(q)).then(function(j){if($('#palIn').value.trim()!==q)return;palRes=j.list||[];palBusy=false;renderPal()}).catch(function(){palBusy=false})},250)});
+$('#searchBtn').addEventListener('click',function(){openPal()});
 $('#palIn').addEventListener('keydown',function(e){
   if(e.key==='ArrowDown'){palSel=Math.min(palItems.length-1,palSel+1);renderPal();e.preventDefault()}
   if(e.key==='ArrowUp'){palSel=Math.max(0,palSel-1);renderPal();e.preventDefault()}
@@ -2221,7 +2413,7 @@ function showLogin(){tkStop();S.startDone=false;applyPrefs(null);
   clearInterval(H.timer);hideLock();
   S.canWrite=false;S.canMap=false;S.role='Nur Lesen';S.persons=[];S.reports=[];ops=[];S.rep=null;S.repEdit=null;S.selP=null;H.rev=0;
   if(S.editing)leaveEdit();
-  $('#login').hidden=false;$('#logoutBtn').hidden=true;$('#navInv').hidden=true;$('#navRis').hidden=true;$('#navGuards').hidden=true;$$('#nav button').forEach(function(b){if(b.dataset.nav==='dashboard'||b.dataset.nav==='register'||b.dataset.nav==='berichte'||b.dataset.nav==='karte'||b.dataset.nav==='ops'||b.dataset.nav==='archiv')b.hidden=false});INV.data={covers:[],informants:[],talks:[]};$('#navKonto').hidden=true;$('#navLogs').hidden=true;
+  $('#login').hidden=false;$('#logoutBtn').hidden=true;$('#searchBtn').hidden=true;$('#navInv').hidden=true;$('#navRis').hidden=true;$('#navGuards').hidden=true;$$('#nav button').forEach(function(b){if(b.dataset.nav==='dashboard'||b.dataset.nav==='register'||b.dataset.nav==='berichte'||b.dataset.nav==='karte'||b.dataset.nav==='ops'||b.dataset.nav==='archiv')b.hidden=false});INV.data={covers:[],informants:[],talks:[]};$('#navKonto').hidden=true;$('#navLogs').hidden=true;
   if(S.view==='konto')go('dashboard');
   applyRights();
 }

@@ -197,3 +197,9 @@ Geteilte Akten und Berichte erscheinen im RIS-Austausch als Dossier (Kopf mit Ak
 
 ## Wachen Register
 Reiter für Konten mit dem Recht „Wachen Register“ (Spektral Rat ab Werk, in den Gruppen einstellbar). Alle angemeldeten Konten außer RIS-Konten, dem Haupt-Owner-Konto, den unantastbaren Konten (z. B. Mace Windu) und der Gruppe „Ratsmitglied“ erscheinen automatisch als Personalakte. An jede Akte lassen sich absolvierte Prüfungen aus dem Archiv (oder eigene) mit Datum und Bemerkung anhängen, bearbeiten und entfernen, dazu eine Notiz. Wird ein Konto gelöscht, verschwindet auch seine Akte.
+
+## Neu: Suche, Verknüpfungen, Verlauf, Wachen-Akten
+- **Globale Suche:** Knopf „Suche“ oben oder Strg K. Ab zwei Zeichen werden Personen (samt Akten), Berichte (samt Anhängen), Operationen, Aufträge, Archiv und – mit dem Recht „Wachen Register“ – Wächter durchsucht. Es erscheinen nur Treffer, die du sehen darfst.
+- **Verknüpfungen:** In jedem Textfeld `@[` tippen, einen Namen wählen (Tab oder Enter). Die Verknüpfung wird zum Link auf die Person, den Bericht oder die Operation. Auf der Gegenseite steht unter „Erwähnt in“, wo sie verknüpft wurde.
+- **Versionsverlauf:** Personen und Berichte merken sich die letzten 25 Änderungen mit dem alten Stand. Knopf „Versionsverlauf“ unter der Akte bzw. dem Bericht; Wiederherstellen sichert den heutigen Stand als neue Version.
+- **Wachen Register:** Beförderungen, Verwarnungen, Suspendierungen, Degradierungen und Lob mit Datum und Begründung; Ausbilder (Spektral Rat, Leitung, Ratsmitglieder und per Haken ernannte Wächter) können als Prüfer an Prüfungen eingetragen werden; pro Konto „zuletzt aktiv“ und Hinweis ab 14 Tagen Inaktivität (Anmeldungen werden höchstens alle 5 Minuten gespeichert).
