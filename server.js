@@ -1513,7 +1513,9 @@ async function api(req, res, url) {
     const lbl = String(x.groupLabel || (db.roles[x.role] || {}).label || '').trim().toLowerCase();
     return !!(x.ris || x.untouchable || x.name === MAIN || /^ratsmitglied(er)?$/.test(lbl));
   };
-  const isTrainer = function (x) { return !!x && !x.ris && !x.blocked && (x.role === 'editor' || x.role === 'owner' || guardOut(x) || !!(db.guards[x.name] && db.guards[x.name].trainer)); };
+  const isRat = function (x) { return /^ratsmitglied(er)?$/.test(String(x.groupLabel || (db.roles[x.role] || {}).label || '').trim().toLowerCase()); };
+  // Ausbilder: Spektral Rat, Leitung und ernannte Wächter – nicht Mace Windu (unantastbar) und nicht die Gruppe „Ratsmitglied“
+  const isTrainer = function (x) { return !!x && !x.ris && !x.blocked && !x.untouchable && !isRat(x) && (x.role === 'editor' || x.role === 'owner' || !!(db.guards[x.name] && db.guards[x.name].trainer)); };
   const trainerRef = function (k) { const x = db.users[k]; return x ? { key: k, display: dispName(x), sid: x.sid || '' } : null; };
   const GEV = ['Beförderung', 'Verwarnung', 'Suspendierung', 'Degradierung', 'Lob', 'Sonstiges'];
   /* Wachen Register: Personalakten der angemeldeten Konten mit Prüfungen, Beförderungen/Verwarnungen und Ausbildern */
