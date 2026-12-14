@@ -623,7 +623,7 @@ html.fx-wide .app{max-width:none}
         <div class="toolbar"><div class="field"><label for="gQ">SUCHE</label><input id="gQ" type="search" placeholder="Name, Wächter ID, Gruppe oder Prüfung" autocomplete="off"></div></div>
         <div id="gBody" style="display:grid;gap:10px"></div>
       </section>
-      <section class="panel" id="fPanel">
+      <section class="panel" id="fPanel" hidden>
         <h2 style="margin-top:0">Forenbeiträge</h2>
         <p class="muted" style="font-size:13px;margin:0 0 10px">Bei jeder Aufnahme (neues Konto), jedem Rauswurf (Konto gelöscht) und jeder eingetragenen Fortbildung wird der Beitrag automatisch vorbereitet. Quelltext kopieren, im Forum im Quellcode-Modus einfügen und hier als gepostet markieren.</p>
         <div id="fBody" style="display:grid;gap:8px"></div>
@@ -2133,7 +2133,7 @@ function renderFP(){
    (x.status==='gepostet'?'<button class="btn sm ghost" data-fpact="reopen" data-id="'+esc(x.id)+'">Wieder auf offen</button>':'<button class="btn sm ghost" data-fpact="done" data-id="'+esc(x.id)+'">Als gepostet markieren</button>')+
    '<button class="btn sm danger" data-fpact="del" data-id="'+esc(x.id)+'">Verwerfen</button></div></div>'}).join(''):'<p class="muted" style="font-size:13px;margin:0">Noch keine Forenbeiträge.</p>';
 }
-function loadFP(){api('GET','/api/forum').then(function(j){FP.list=j.list||[];renderFP()}).catch(function(){})}
+function loadFP(){var fpn=$('#fPanel');if(fpn)fpn.hidden=!(H.user&&H.user.fx);if(!(H.user&&H.user.fx))return;api('GET','/api/forum').then(function(j){FP.list=j.list||[];renderFP()}).catch(function(){})}
 $('#fBody').addEventListener('click',function(e){
   var b=e.target.closest('[data-fpact]');if(!b)return;var id=b.dataset.id,a=b.dataset.fpact,x=FP.list.filter(function(y){return y.id===id})[0];if(!x)return;
   if(a==='show'){FP.open[id]=!FP.open[id];renderFP()}

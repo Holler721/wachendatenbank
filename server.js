@@ -748,7 +748,9 @@ function cleanPrefs(b) {
   if (Array.isArray(b.hide)) b.hide.forEach(function (k) { if (NAVKEYS.indexOf(k) >= 0 && k !== 'konto' && o.hide.indexOf(k) < 0) o.hide.push(k); });
   return o;
 }
-function publicUser(u) { return { name: u.name, display: dispName(u), sid: u.sid || '', role: u.role, label: u.groupLabel || (db.roles[u.role] || {}).label || u.role, perms: u.ris ? {} : Object.assign({}, rolePerms(u), u.risx ? { ris: true } : {}, u.taskx ? { tasks: true } : {}), rank: rankOf(u.role), inv: !!u.inv && !u.ris, decl: canDecl(u), ris: !!u.ris, main: u.name === MAIN, mustChange: !!u.mustChange, expires: u.expires || 0, prefs: u.prefs || null, dc: u.discord ? { name: u.discord.name } : null }; }
+function isRatUser(x) { return /^ratsmitglied(er)?$/.test(String(x.groupLabel || (db.roles[x.role] || {}).label || '').trim().toLowerCase()); }
+function canForum(x) { return !!x && !x.ris && !x.blocked && !x.untouchable && x.name !== MAIN && !isRatUser(x) && (x.role === 'editor' || x.role === 'owner' || !!(db.guards[x.name] && db.guards[x.name].trainer)); }
+function publicUser(u) { return { name: u.name, display: dispName(u), sid: u.sid || '', role: u.role, label: u.groupLabel || (db.roles[u.role] || {}).label || u.role, perms: u.ris ? {} : Object.assign({}, rolePerms(u), u.risx ? { ris: true } : {}, u.taskx ? { tasks: true } : {}), rank: rankOf(u.role), inv: !!u.inv && !u.ris, decl: canDecl(u), ris: !!u.ris, main: u.name === MAIN, fx: canForum(u), mustChange: !!u.mustChange, expires: u.expires || 0, prefs: u.prefs || null, dc: u.discord ? { name: u.discord.name } : null }; }
 function cleanUntil(x) {
   const n = Number(x), now = Date.now();
   if (!isFinite(n) || n < now + 60000 || n > now + 400 * 86400000) { const e = new Error('Das Ablaufdatum muss zwischen 1 Minute und 400 Tagen in der Zukunft liegen.'); e.status = 400; throw e; }
@@ -1450,7 +1452,7 @@ async function api(req, res, url) {
     logAct(me, 'Konto angelegt', display + ' (' + sid + ', ' + ((db.roles[b.role] || {}).label || b.role) + (until ? ', befristet bis ' + untilTxt(until) : '') + (b.inv ? ', Jedi Ermittler' : '') + (isRis ? ', RIS-Konto' : '') + ')');
     const fpost = isRis ? null : forumQueue('join', { rank: (db.roles[b.role] || {}).label || b.role, name: display, reason: str(b.reason, 500) }, me);
     save();
-    return send(res, 200, { ok: true, username: display, sid: sid, password: pw, forum: fpost ? { id: fpost.id, ti: fpost.ti, html: fpost.html } : undefined });
+    return send(res, 200, { ok: true, username: display, sid: sid, password: pw, forum: fpost && canForum(me) ? { id: fpost.id, ti: fpost.ti, html: fpost.html } : undefined });
   }
   if (p === '/api/inv' && method === 'GET') {
     needInv(req);
@@ -1595,7 +1597,7 @@ async function api(req, res, url) {
         let fpost = null;
         if (col === 'exams') fpost = forumQueue('exam', { rank: tu.groupLabel || (db.roles[tu.role] || {}).label || tu.role, name: dispName(tu), ti: o.ti }, gu);
         bump();
-        return send(res, 200, { ok: true, id: o.id, forum: fpost ? { id: fpost.id, ti: fpost.ti, html: fpost.html } : undefined });
+        return send(res, 200, { ok: true, id: o.id, forum: fpost && canForum(gu) ? { id: fpost.id, ti: fpost.ti, html: fpost.html } : undefined });
       }
       const cur = arr.filter(function (x) { return x.id === m[3]; })[0];
       if (!cur) return send(res, 404, { error: one + ' nicht gefunden.' });
@@ -1604,12 +1606,13 @@ async function api(req, res, url) {
     }
   }
   if (p === '/api/forum' && method === 'GET') {
-    need(req, 'guards');
+    const fg = need(req, 'guards'); if (!canForum(fg)) return send(res, 403, { error: 'Forenbeiträge sehen nur Ausbilder.' });
     return send(res, 200, { list: db.forum.posts.slice().reverse().slice(0, 100) });
   }
   m = /^\/api\/forum\/([a-f0-9]{6,20})$/.exec(p);
   if (m) {
-    const fu = need(req, 'guards'), fp = db.forum.posts.filter(function (x) { return x.id === m[1]; })[0];
+    const fu = need(req, 'guards'); if (!canForum(fu)) return send(res, 403, { error: 'Forenbeiträge sehen nur Ausbilder.' });
+    const fp = db.forum.posts.filter(function (x) { return x.id === m[1]; })[0];
     if (!fp) return send(res, 404, { error: 'Beitrag nicht gefunden.' });
     if (method === 'PATCH') {
       const b = await readBody(req);
@@ -1906,7 +1909,7 @@ async function api(req, res, url) {
       save();
       return send(res, 200, { ok: true, username: dispName(u), password: pw });
     }
-    if (method === 'DELETE') { logAct(me, 'Konto gelöscht', dispName(u) + ' (' + (u.sid || '-') + ')'); let fpost = null; if (!u.ris) fpost = forumQueue('leave', { rank: u.groupLabel || (db.roles[u.role] || {}).label || u.role, name: dispName(u), reason: str(url.searchParams.get('reason'), 500) }, me); delete db.users[key]; delete db.guards[key]; save(); return send(res, 200, { ok: true, forum: fpost ? { id: fpost.id, ti: fpost.ti, html: fpost.html } : undefined }); }
+    if (method === 'DELETE') { logAct(me, 'Konto gelöscht', dispName(u) + ' (' + (u.sid || '-') + ')'); let fpost = null; if (!u.ris) fpost = forumQueue('leave', { rank: u.groupLabel || (db.roles[u.role] || {}).label || u.role, name: dispName(u), reason: str(url.searchParams.get('reason'), 500) }, me); delete db.users[key]; delete db.guards[key]; save(); return send(res, 200, { ok: true, forum: fpost && canForum(me) ? { id: fpost.id, ti: fpost.ti, html: fpost.html } : undefined }); }
   }
   return send(res, 404, { error: 'Nicht gefunden.' });
 }
