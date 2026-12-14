@@ -276,6 +276,8 @@ function normalizeDb() {
   if (!isObj(db.tasks)) db.tasks = {};
   if (!isObj(db.notes)) db.notes = {};
   if (!isObj(db.guards)) db.guards = {};
+  if (!isObj(db.forum)) db.forum = {};
+  if (!Array.isArray(db.forum.posts)) db.forum.posts = [];
   ['powers', 'tasks'].forEach(function (k) { if (!isObj(db.archive[k])) db.archive[k] = {}; });
   if (!Array.isArray(db.logs)) db.logs = [];
   if (!isObj(db.map)) db.map = { nodes: [], edges: [], rev: 1 };
@@ -606,6 +608,27 @@ function cleanMap(b) {
   return { nodes: nodes, edges: edges, rev: Date.now() };
 }
 
+
+
+/* ---------- Forenbeiträge (WoltLab-HTML) bei Aufnahme, Rauswurf und Fortbildung ---------- */
+const FORUM_IMG = process.env.FORUM_IMG || 'https://i.imgur.com/6ogxbYn.png';
+function hx(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function forumHtml(kind, v) {
+  const banner = '<p class="text-center">\n    <a href="' + FORUM_IMG + '"><img src="' + FORUM_IMG + '" alt="6ogxbYn.png" width="1200" height="588"></a>\n</p>\n<p>\n    &nbsp;\n</p>\n';
+  const grund = hx(v.reason || 'Kein Grund angegeben.').replace(/\r?\n/g, '<br>');
+  const spoiler = '<woltlab-spoiler data-label="Grund / Sonstiges">\n<p class="text-center">\n' + grund + '\n</p>\n</woltlab-spoiler>\n';
+  const who = hx(v.rank) + ' ' + hx(v.name);
+  if (kind === 'join') return banner + '<p class="text-center">\n    <span style="color:hsl(120,75%,60%);">[+] </span><span style="color:rgb(153,77,230);">Jedi</span><span style="color:rgb(196,196,196);"> </span><span style="color:rgb(153,77,230);">' + who + ' </span><span style="color:rgb(196,196,196);">wird durch ' + hx(v.actor) + ' in den Orden der Schatten Aufgenommen und Eingewiesen.</span>\n</p>\n' + spoiler;
+  if (kind === 'leave') return banner + '<p class="text-center">\n    <span style="color:rgb(230,77,77);">[-]</span> <span style="color:rgb(153,77,230);">Jedi</span> <span style="color:rgb(153,77,230);">' + who + ' </span>wird dem Orden der Schatten Verwiesen und verliert all sein Wissen an diese.<br>\n    &nbsp;\n</p>\n' + spoiler + '<p>\n    &nbsp;\n</p>\n';
+  return "<p>\n    [legend='','#CFA63D']\n</p>\n<p class=\"text-center\">\n    <br>\n    <img src=\"" + FORUM_IMG + "\" alt=\"6ogxbYn.png\" width=\"1200\" height=\"588\">\n</p>\n<p>\n    &nbsp;\n</p>\n<p class=\"text-center\">\n    <span style=\"color:hsl(120,75%,60%);\">[+]</span> <span style=\"color:hsl(270,75%,60%);\">Jedi</span> " + who + ' hat die ' + hx(v.ti) + " - Fortbildung absolviert!\n</p>\n<p class=\"text-center\">\n    &nbsp;\n</p>\n<p>\n    &nbsp;\n</p>\n<p>\n    [/legend]\n</p>\n<p>\n    &nbsp;\n</p>\n";
+}
+function forumQueue(kind, v, actor) { // legt einen Forenbeitrag zum Posten bereit
+  const labels = { join: 'Aufnahme', leave: 'Rauswurf', exam: 'Fortbildung' };
+  const o = { id: crypto.randomBytes(6).toString('hex'), kind: kind, ts: Date.now(), status: 'offen', ti: labels[kind] + ': ' + v.rank + ' ' + v.name + (kind === 'exam' ? ' – ' + v.ti : ''), by: actor ? dispName(actor) : '', html: forumHtml(kind, Object.assign({ actor: actor ? dispName(actor) : '' }, v)) };
+  db.forum.posts.push(o);
+  while (db.forum.posts.length > 300) db.forum.posts.shift();
+  return o;
+}
 
 /* ---------- Versionsverlauf (Personen und Berichte) ---------- */
 const HIST_MAX = 25;
@@ -1425,6 +1448,7 @@ async function api(req, res, url) {
     if (b.inv) db.users[name].inv = true;
     if (isRis) db.users[name].ris = true;
     logAct(me, 'Konto angelegt', display + ' (' + sid + ', ' + ((db.roles[b.role] || {}).label || b.role) + (until ? ', befristet bis ' + untilTxt(until) : '') + (b.inv ? ', Jedi Ermittler' : '') + (isRis ? ', RIS-Konto' : '') + ')');
+    if (!isRis) forumQueue('join', { rank: (db.roles[b.role] || {}).label || b.role, name: display, reason: str(b.reason, 500) }, me);
     save();
     return send(res, 200, { ok: true, username: display, sid: sid, password: pw });
   }
@@ -1567,7 +1591,9 @@ async function api(req, res, url) {
       if (!m[3] && method === 'POST') {
         if (arr.length >= max) return send(res, 400, { error: 'Zu viele Einträge bei diesem Konto.' });
         const o = await clean(); o.id = newId(); o.by = dispName(gu); o.bk = gu.name; o.ts = Date.now();
-        arr.push(o); logAct(gu, 'Wachen Register: ' + one + ' angehängt', dispName(tu) + ' · ' + nm(o)); bump();
+        arr.push(o); logAct(gu, 'Wachen Register: ' + one + ' angehängt', dispName(tu) + ' · ' + nm(o));
+        if (col === 'exams') forumQueue('exam', { rank: tu.groupLabel || (db.roles[tu.role] || {}).label || tu.role, name: dispName(tu), ti: o.ti }, gu);
+        bump();
         return send(res, 200, { ok: true, id: o.id });
       }
       const cur = arr.filter(function (x) { return x.id === m[3]; })[0];
@@ -1575,6 +1601,23 @@ async function api(req, res, url) {
       if (method === 'PATCH') { Object.assign(cur, await clean(), { edited: Date.now() }); logAct(gu, 'Wachen Register: ' + one + ' geändert', dispName(tu) + ' · ' + nm(cur)); bump(); return send(res, 200, { ok: true }); }
       if (method === 'DELETE') { g[col] = arr.filter(function (x) { return x !== cur; }); logAct(gu, 'Wachen Register: ' + one + ' entfernt', dispName(tu) + ' · ' + nm(cur)); bump(); return send(res, 200, { ok: true }); }
     }
+  }
+  if (p === '/api/forum' && method === 'GET') {
+    need(req, 'guards');
+    return send(res, 200, { list: db.forum.posts.slice().reverse().slice(0, 100) });
+  }
+  m = /^\/api\/forum\/([a-f0-9]{6,20})$/.exec(p);
+  if (m) {
+    const fu = need(req, 'guards'), fp = db.forum.posts.filter(function (x) { return x.id === m[1]; })[0];
+    if (!fp) return send(res, 404, { error: 'Beitrag nicht gefunden.' });
+    if (method === 'PATCH') {
+      const b = await readBody(req);
+      fp.status = b.status === 'gepostet' ? 'gepostet' : 'offen';
+      fp.url = /^https?:\/\//.test(String(b.url || '')) ? String(b.url).slice(0, 500) : (fp.status === 'gepostet' ? (fp.url || '') : '');
+      logAct(fu, 'Forenbeitrag ' + (fp.status === 'gepostet' ? 'als gepostet markiert' : 'wieder geöffnet'), fp.ti); bump();
+      return send(res, 200, { ok: true });
+    }
+    if (method === 'DELETE') { db.forum.posts = db.forum.posts.filter(function (x) { return x !== fp; }); logAct(fu, 'Forenbeitrag verworfen', fp.ti); bump(); return send(res, 200, { ok: true }); }
   }
   /* Globale Suche */
   if (p === '/api/search' && method === 'GET') {
@@ -1862,7 +1905,7 @@ async function api(req, res, url) {
       save();
       return send(res, 200, { ok: true, username: dispName(u), password: pw });
     }
-    if (method === 'DELETE') { logAct(me, 'Konto gelöscht', dispName(u) + ' (' + (u.sid || '-') + ')'); delete db.users[key]; delete db.guards[key]; save(); return send(res, 200, { ok: true }); }
+    if (method === 'DELETE') { logAct(me, 'Konto gelöscht', dispName(u) + ' (' + (u.sid || '-') + ')'); if (!u.ris) forumQueue('leave', { rank: u.groupLabel || (db.roles[u.role] || {}).label || u.role, name: dispName(u), reason: str(url.searchParams.get('reason'), 500) }, me); delete db.users[key]; delete db.guards[key]; save(); return send(res, 200, { ok: true }); }
   }
   return send(res, 404, { error: 'Nicht gefunden.' });
 }

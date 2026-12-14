@@ -565,6 +565,7 @@ html.fx-wide .app{max-width:none}
           <div class="field"><label for="nuType">KONTO-TYP</label><select id="nuType"><option value="">Normales Konto</option><option value="ris">RIS-Konto (nur Reiter „RIS Kooperation“)</option></select></div>
           <div class="field" id="nuInvF" hidden><label for="nuInv">JEDI ERMITTLER</label><select id="nuInv"><option value="">Nein</option><option value="1">Ja: Ermittler-Reiter freigeben</option></select></div>
           <div class="field"><label for="nuDur">KONTO-DAUER</label><select id="nuDur"><option value="">Unbefristet</option><option value="1h">Temporär: 1 Stunde</option><option value="6h">Temporär: 6 Stunden</option><option value="24h">Temporär: 24 Stunden</option><option value="3d">Temporär: 3 Tage</option><option value="7d">Temporär: 7 Tage</option><option value="30d">Temporär: 30 Tage</option><option value="custom">Temporär: bis Datum und Uhrzeit …</option></select><input id="nuUntil" type="datetime-local" hidden aria-label="Ablaufdatum"></div>
+          <div class="field" style="grid-column:1/-1"><label for="nuReason">GRUND / SONSTIGES (FÜR DEN FORENBEITRAG, OPTIONAL)</label><input id="nuReason" type="text" autocomplete="off" maxlength="500"></div>
           <div><button class="btn" type="submit">Konto anlegen und Passwort erzeugen</button></div>
         </form>
         <div class="panel cred" id="credBox" hidden aria-live="polite"></div>
@@ -621,6 +622,11 @@ html.fx-wide .app{max-width:none}
       <section class="panel">
         <div class="toolbar"><div class="field"><label for="gQ">SUCHE</label><input id="gQ" type="search" placeholder="Name, Wächter ID, Gruppe oder Prüfung" autocomplete="off"></div></div>
         <div id="gBody" style="display:grid;gap:10px"></div>
+      </section>
+      <section class="panel" id="fPanel">
+        <h2 style="margin-top:0">Forenbeiträge</h2>
+        <p class="muted" style="font-size:13px;margin:0 0 10px">Bei jeder Aufnahme (neues Konto), jedem Rauswurf (Konto gelöscht) und jeder eingetragenen Fortbildung wird der Beitrag automatisch vorbereitet. Quelltext kopieren, im Forum im Quellcode-Modus einfügen und hier als gepostet markieren.</p>
+        <div id="fBody" style="display:grid;gap:8px"></div>
       </section>
     </section>
 
@@ -2114,6 +2120,30 @@ document.addEventListener('keydown',function(e){
 },true);
 $('#xlAc').addEventListener('mousedown',function(e){var b=e.target.closest('[data-xi]');if(b){e.preventDefault();xlAcPick(+b.dataset.xi)}});
 
+
+/* ---------- Forenbeiträge ---------- */
+var FP={list:[],open:{}};
+var FP_K={join:'cyan',leave:'red',exam:'amber'};
+function renderFP(){
+  var el=$('#fBody');if(!el)return;
+  el.innerHTML=FP.list.length?FP.list.map(function(x){return '<div class="fl" style="padding:10px 12px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><span><span class="chip '+(FP_K[x.kind]||'')+'">'+esc(x.kind==='join'?'AUFNAHME':x.kind==='leave'?'RAUSWURF':'FORTBILDUNG')+'</span> <b>'+esc(x.ti)+'</b></span><span><span class="chip '+(x.status==='gepostet'?'cyan':'amber')+'">'+esc(x.status==='gepostet'?'gepostet':'offen')+'</span> <span class="muted" style="font-size:12px">'+esc(fDate(x.ts))+' · '+esc(x.by)+'</span></span></div>'+
+   (FP.open[x.id]?'<textarea readonly rows="10" style="width:100%;margin-top:8px;font-family:var(--mono);font-size:12px" data-fpsrc="'+esc(x.id)+'">'+esc(x.html)+'</textarea>':'')+
+   (x.url?'<div style="font-size:12px;margin-top:6px"><a class="xl" href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">Zum Forenbeitrag</a></div>':'')+
+   '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sm" data-fpact="copy" data-id="'+esc(x.id)+'">Quelltext kopieren</button><button class="btn sm ghost" data-fpact="show" data-id="'+esc(x.id)+'">'+(FP.open[x.id]?'Quelltext ausblenden':'Quelltext anzeigen')+'</button>'+
+   (x.status==='gepostet'?'<button class="btn sm ghost" data-fpact="reopen" data-id="'+esc(x.id)+'">Wieder auf offen</button>':'<button class="btn sm ghost" data-fpact="done" data-id="'+esc(x.id)+'">Als gepostet markieren</button>')+
+   '<button class="btn sm danger" data-fpact="del" data-id="'+esc(x.id)+'">Verwerfen</button></div></div>'}).join(''):'<p class="muted" style="font-size:13px;margin:0">Noch keine Forenbeiträge.</p>';
+}
+function loadFP(){api('GET','/api/forum').then(function(j){FP.list=j.list||[];renderFP()}).catch(function(){})}
+$('#fBody').addEventListener('click',function(e){
+  var b=e.target.closest('[data-fpact]');if(!b)return;var id=b.dataset.id,a=b.dataset.fpact,x=FP.list.filter(function(y){return y.id===id})[0];if(!x)return;
+  if(a==='show'){FP.open[id]=!FP.open[id];renderFP()}
+  else if(a==='copy'){var done=function(){toast('Quelltext kopiert. Im Forum im Quellcode-Modus einfügen.','cyan')};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(x.html).then(done).catch(function(){FP.open[id]=true;renderFP();toast('Kopieren nicht erlaubt: Text unten markieren und mit Strg C kopieren.','amber')});
+    else{FP.open[id]=true;renderFP();toast('Text unten markieren und mit Strg C kopieren.','amber')}}
+  else if(a==='done'){var u=prompt('Link zum Forenbeitrag (optional):','');if(u===null)return;api('PATCH','/api/forum/'+id,{status:'gepostet',url:u}).then(function(){toast('Als gepostet markiert.','cyan');loadFP()}).catch(apiErr)}
+  else if(a==='reopen'){api('PATCH','/api/forum/'+id,{status:'offen'}).then(loadFP).catch(apiErr)}
+  else if(a==='del'){if(!confirm('Diesen Forenbeitrag verwerfen?'))return;api('DELETE','/api/forum/'+id).then(function(){toast('Verworfen.','red');loadFP()}).catch(apiErr)}
+});
 /* ---------- Archiv: Machtfähigkeiten und Prüfungen ---------- */
 var AR={tab:'powers',data:{powers:[],tasks:[],write:false,others:false},edit:null,q:'',icon:'',iconDirty:false,leaders:[]};
 var ARK={
@@ -2254,7 +2284,7 @@ function go(v){
   if(S.hosted&&H.user&&H.user.ris&&v!=='ris'&&v!=='konto'&&v!=='einstellungen')v='ris';S.view=v;
   $$('.view').forEach(function(s){s.hidden=s.id!=='v-'+v});
   $$('#nav button').forEach(function(b){b.setAttribute('aria-current',b.dataset.nav===v?'page':'false')});
-  if(v==='register')renderRegister();if(v==='berichte')renderReports();if(v==='karte'){syncMap();renderNode()}if(v==='ops')renderOps();if(v==='konto')renderKonto();if(v==='aufgaben')renderTasks();if(v==='logs'){if(!(S.hosted&&P('logs'))){go('dashboard');return}loadLogs()}if(v==='ris'){if(!(S.hosted&&H.user&&(H.user.ris||P('ris')))){go('dashboard');return}RIS.edit=null;renderRis();loadRis()}if(v==='auftraege')renderOrders();if(v==='einstellungen')renderPrefs();if(v==='archiv'){if(!(S.hosted&&H.user&&!H.user.ris)){go('dashboard');return}AR.edit=null;renderAr();loadAr()}if(v==='wachen'){if(!(S.hosted&&H.user&&H.user.perms&&H.user.perms.guards)){go('dashboard');return}G.form=null;renderG();loadG()}if(v==='ermittler'){if(!(S.hosted&&H.user&&H.user.inv)){go('dashboard');return}INV.edit=null;renderInv();loadInv()}
+  if(v==='register')renderRegister();if(v==='berichte')renderReports();if(v==='karte'){syncMap();renderNode()}if(v==='ops')renderOps();if(v==='konto')renderKonto();if(v==='aufgaben')renderTasks();if(v==='logs'){if(!(S.hosted&&P('logs'))){go('dashboard');return}loadLogs()}if(v==='ris'){if(!(S.hosted&&H.user&&(H.user.ris||P('ris')))){go('dashboard');return}RIS.edit=null;renderRis();loadRis()}if(v==='auftraege')renderOrders();if(v==='einstellungen')renderPrefs();if(v==='archiv'){if(!(S.hosted&&H.user&&!H.user.ris)){go('dashboard');return}AR.edit=null;renderAr();loadAr()}if(v==='wachen'){if(!(S.hosted&&H.user&&H.user.perms&&H.user.perms.guards)){go('dashboard');return}G.form=null;renderG();loadG();loadFP()}if(v==='ermittler'){if(!(S.hosted&&H.user&&H.user.inv)){go('dashboard');return}INV.edit=null;renderInv();loadInv()}
   if(v==='dashboard'){renderDash();renderCards()}
   if(location.hash!=='#'+v){try{location.hash=v}catch(e){}}
   window.scrollTo(0,0);
@@ -2604,7 +2634,7 @@ $('#uBody').addEventListener('click',function(e){
   }
   if(a==='del'){
     if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich löschen?';setTimeout(function(){if(b.isConnected){b.dataset.sure='';b.textContent='Löschen'}},4000);return}
-    api('DELETE','/api/users/'+encodeURIComponent(name)).then(function(){toast('Konto '+name+' gelöscht.','red');renderKonto()}).catch(apiErr);
+    var why=b.dataset.rec==='1'?'':prompt('Grund / Sonstiges für den Forenbeitrag „Rauswurf“ (optional):','');if(why===null)return;api('DELETE','/api/users/'+encodeURIComponent(name)+(why?'?reason='+encodeURIComponent(why):'')).then(function(){toast('Konto '+name+' gelöscht.','red');renderKonto()}).catch(apiErr);
   }
 });
 function showCred(user,pw,title,sid){
@@ -2627,7 +2657,7 @@ function expTxt(t){return new Date(t).toLocaleString('de-DE',{day:'2-digit',mont
 $('#nuDur').addEventListener('change',function(){$('#nuUntil').hidden=this.value!=='custom'});
 $('#newUserForm').addEventListener('submit',function(e){
   e.preventDefault();var f=this;
-  var nb={username:$('#nuName').value.trim(),role:$('#nuRole').value||'viewer'};if($('#nuType').value==='ris'){nb.ris=true;nb.role='viewer'}if($('#nuInv').value&&!nb.ris)nb.inv=true;var ut=untilFrom($('#nuDur').value,$('#nuUntil').value);if(ut===false){toast('Bitte ein Ablaufdatum wählen.','red');return}if(ut)nb.until=ut;if($('#nuSid').value.trim())nb.sid=$('#nuSid').value.trim();
+  var nb={username:$('#nuName').value.trim(),role:$('#nuRole').value||'viewer',reason:($('#nuReason')?$('#nuReason').value.trim():'')};if($('#nuType').value==='ris'){nb.ris=true;nb.role='viewer'}if($('#nuInv').value&&!nb.ris)nb.inv=true;var ut=untilFrom($('#nuDur').value,$('#nuUntil').value);if(ut===false){toast('Bitte ein Ablaufdatum wählen.','red');return}if(ut)nb.until=ut;if($('#nuSid').value.trim())nb.sid=$('#nuSid').value.trim();
   api('POST','/api/users',nb).then(function(j){
     f.reset();$('#nuUntil').hidden=true;showCred(j.username,j.password,'Konto angelegt',j.sid);renderKonto();
   }).catch(apiErr);
