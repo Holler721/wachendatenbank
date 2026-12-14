@@ -1448,9 +1448,9 @@ async function api(req, res, url) {
     if (b.inv) db.users[name].inv = true;
     if (isRis) db.users[name].ris = true;
     logAct(me, 'Konto angelegt', display + ' (' + sid + ', ' + ((db.roles[b.role] || {}).label || b.role) + (until ? ', befristet bis ' + untilTxt(until) : '') + (b.inv ? ', Jedi Ermittler' : '') + (isRis ? ', RIS-Konto' : '') + ')');
-    if (!isRis) forumQueue('join', { rank: (db.roles[b.role] || {}).label || b.role, name: display, reason: str(b.reason, 500) }, me);
+    const fpost = isRis ? null : forumQueue('join', { rank: (db.roles[b.role] || {}).label || b.role, name: display, reason: str(b.reason, 500) }, me);
     save();
-    return send(res, 200, { ok: true, username: display, sid: sid, password: pw });
+    return send(res, 200, { ok: true, username: display, sid: sid, password: pw, forum: fpost ? { id: fpost.id, ti: fpost.ti, html: fpost.html } : undefined });
   }
   if (p === '/api/inv' && method === 'GET') {
     needInv(req);
@@ -1592,9 +1592,10 @@ async function api(req, res, url) {
         if (arr.length >= max) return send(res, 400, { error: 'Zu viele Einträge bei diesem Konto.' });
         const o = await clean(); o.id = newId(); o.by = dispName(gu); o.bk = gu.name; o.ts = Date.now();
         arr.push(o); logAct(gu, 'Wachen Register: ' + one + ' angehängt', dispName(tu) + ' · ' + nm(o));
-        if (col === 'exams') forumQueue('exam', { rank: tu.groupLabel || (db.roles[tu.role] || {}).label || tu.role, name: dispName(tu), ti: o.ti }, gu);
+        let fpost = null;
+        if (col === 'exams') fpost = forumQueue('exam', { rank: tu.groupLabel || (db.roles[tu.role] || {}).label || tu.role, name: dispName(tu), ti: o.ti }, gu);
         bump();
-        return send(res, 200, { ok: true, id: o.id });
+        return send(res, 200, { ok: true, id: o.id, forum: fpost ? { id: fpost.id, ti: fpost.ti, html: fpost.html } : undefined });
       }
       const cur = arr.filter(function (x) { return x.id === m[3]; })[0];
       if (!cur) return send(res, 404, { error: one + ' nicht gefunden.' });
@@ -1905,7 +1906,7 @@ async function api(req, res, url) {
       save();
       return send(res, 200, { ok: true, username: dispName(u), password: pw });
     }
-    if (method === 'DELETE') { logAct(me, 'Konto gelöscht', dispName(u) + ' (' + (u.sid || '-') + ')'); if (!u.ris) forumQueue('leave', { rank: u.groupLabel || (db.roles[u.role] || {}).label || u.role, name: dispName(u), reason: str(url.searchParams.get('reason'), 500) }, me); delete db.users[key]; delete db.guards[key]; save(); return send(res, 200, { ok: true }); }
+    if (method === 'DELETE') { logAct(me, 'Konto gelöscht', dispName(u) + ' (' + (u.sid || '-') + ')'); let fpost = null; if (!u.ris) fpost = forumQueue('leave', { rank: u.groupLabel || (db.roles[u.role] || {}).label || u.role, name: dispName(u), reason: str(url.searchParams.get('reason'), 500) }, me); delete db.users[key]; delete db.guards[key]; save(); return send(res, 200, { ok: true, forum: fpost ? { id: fpost.id, ti: fpost.ti, html: fpost.html } : undefined }); }
   }
   return send(res, 404, { error: 'Nicht gefunden.' });
 }

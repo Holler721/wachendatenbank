@@ -1984,7 +1984,7 @@ $('#gBody').addEventListener('click',function(e){
 $('#gBody').addEventListener('submit',function(e){
   var f=e.target.closest('[data-gform]');if(!f)return;e.preventDefault();
   var d={},k=f.dataset.gform,id=f.dataset.eid,col=f.dataset.col||'exams';f.querySelectorAll('[data-gf]').forEach(function(x){d[x.dataset.gf]=x.value});
-  api(id?'PATCH':'POST','/api/guards/'+encodeURIComponent(k)+'/'+col+(id?'/'+encodeURIComponent(id):''),d).then(function(){G.form=null;toast('Gespeichert.','cyan');loadG()}).catch(apiErr);
+  api(id?'PATCH':'POST','/api/guards/'+encodeURIComponent(k)+'/'+col+(id?'/'+encodeURIComponent(id):''),d).then(function(j){G.form=null;toast('Gespeichert.','cyan');loadG();if(!id)showForum(j&&j.forum)}).catch(apiErr);
 });
 
 /* ---------- Verknüpfungen (@[Name]), Erwähnt in, Versionsverlauf, Sprung aus der Suche ---------- */
@@ -2634,9 +2634,29 @@ $('#uBody').addEventListener('click',function(e){
   }
   if(a==='del'){
     if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich löschen?';setTimeout(function(){if(b.isConnected){b.dataset.sure='';b.textContent='Löschen'}},4000);return}
-    var why=b.dataset.rec==='1'?'':prompt('Grund / Sonstiges für den Forenbeitrag „Rauswurf“ (optional):','');if(why===null)return;api('DELETE','/api/users/'+encodeURIComponent(name)+(why?'?reason='+encodeURIComponent(why):'')).then(function(){toast('Konto '+name+' gelöscht.','red');renderKonto()}).catch(apiErr);
+    var why=b.dataset.rec==='1'?'':prompt('Grund / Sonstiges für den Forenbeitrag „Rauswurf“ (optional):','');if(why===null)return;api('DELETE','/api/users/'+encodeURIComponent(name)+(why?'?reason='+encodeURIComponent(why):'')).then(function(j){toast('Konto '+name+' gelöscht.','red');renderKonto();showForum(j&&j.forum)}).catch(apiErr);
   }
 });
+function showForum(p){
+  if(!p||!p.html)return;
+  var old=document.getElementById('fpop');if(old)old.remove();
+  var ov=document.createElement('div');ov.id='fpop';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
+  ov.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px';
+  var bx=document.createElement('div');bx.className='panel';bx.style.cssText='max-width:720px;width:100%;max-height:90vh;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid var(--line2);border-radius:12px';
+  var h=document.createElement('h2');h.style.margin='0';h.textContent='Forenbeitrag';bx.appendChild(h);
+  var d=document.createElement('p');d.className='muted';d.style.margin='0';d.textContent=p.ti+' – Quelltext kopieren und im Forum im Quellcode-Modus in einen neuen Beitrag einfügen.';bx.appendChild(d);
+  var ta=document.createElement('textarea');ta.readOnly=true;ta.rows=12;ta.value=p.html;ta.style.cssText='width:100%;font-family:var(--mono);font-size:12px';bx.appendChild(ta);
+  var row=document.createElement('div');row.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
+  var cp=document.createElement('button');cp.type='button';cp.className='btn';cp.textContent='Quelltext kopieren';
+  cp.addEventListener('click',function(){var fb=function(){ta.focus();ta.select();toast('Text markiert: mit Strg C kopieren.','amber')};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(p.html).then(function(){toast('Forenbeitrag kopiert.','cyan')}).catch(fb);else fb()});
+  var dn=document.createElement('button');dn.type='button';dn.className='btn ghost';dn.textContent='Als gepostet markieren';
+  dn.addEventListener('click',function(){var u=prompt('Link zum Forenbeitrag (optional):','');if(u===null)return;api('PATCH','/api/forum/'+encodeURIComponent(p.id),{status:'gepostet',url:u}).then(function(){toast('Als gepostet markiert.','cyan');ov.remove();if(typeof loadFP==='function')loadFP()}).catch(apiErr)});
+  var cl=document.createElement('button');cl.type='button';cl.className='btn ghost';cl.textContent='Schließen';cl.addEventListener('click',function(){ov.remove();if(typeof loadFP==='function'&&S.hosted&&H.user&&H.user.perms&&H.user.perms.guards)loadFP()});
+  row.appendChild(cp);row.appendChild(dn);row.appendChild(cl);bx.appendChild(row);
+  var n=document.createElement('p');n.className='muted';n.style.cssText='margin:0;font-size:12px';n.textContent='Der Beitrag bleibt auch im Wachen Register unter „Forenbeiträge“ gespeichert.';bx.appendChild(n);
+  ov.appendChild(bx);ov.addEventListener('click',function(e){if(e.target===ov)cl.click()});document.body.appendChild(ov);ta.focus();ta.select();
+}
 function showCred(user,pw,title,sid){
   var box=$('#credBox');box.textContent='';
   var h=document.createElement('h2');h.textContent=title;box.appendChild(h);
@@ -2659,7 +2679,7 @@ $('#newUserForm').addEventListener('submit',function(e){
   e.preventDefault();var f=this;
   var nb={username:$('#nuName').value.trim(),role:$('#nuRole').value||'viewer',reason:($('#nuReason')?$('#nuReason').value.trim():'')};if($('#nuType').value==='ris'){nb.ris=true;nb.role='viewer'}if($('#nuInv').value&&!nb.ris)nb.inv=true;var ut=untilFrom($('#nuDur').value,$('#nuUntil').value);if(ut===false){toast('Bitte ein Ablaufdatum wählen.','red');return}if(ut)nb.until=ut;if($('#nuSid').value.trim())nb.sid=$('#nuSid').value.trim();
   api('POST','/api/users',nb).then(function(j){
-    f.reset();$('#nuUntil').hidden=true;showCred(j.username,j.password,'Konto angelegt',j.sid);renderKonto();
+    f.reset();$('#nuUntil').hidden=true;showCred(j.username,j.password,'Konto angelegt',j.sid);renderKonto();showForum(j.forum);
   }).catch(apiErr);
 });
 $('#pwForm').addEventListener('submit',function(e){
