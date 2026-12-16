@@ -763,7 +763,7 @@ function cleanPrefs(b) {
 }
 function isRatUser(x) { return /^ratsmitglied(er)?$/.test(String(x.groupLabel || (db.roles[x.role] || {}).label || '').trim().toLowerCase()); }
 function canForum(x) { return !!x && !x.ris && !x.blocked && !x.untouchable && x.name !== MAIN && !isRatUser(x) && (x.role === 'editor' || x.role === 'owner' || !!(db.guards[x.name] && db.guards[x.name].trainer)); }
-function canRecruit(x) { return !!x && !x.ris && !x.blocked && (isRatUser(x) || !!rolePerms(x).guards); } // Vorschläge abgeben: Ratsmitglieder und Wachen-Register-Recht
+function canRecruit(x) { return !!x && !x.ris && !x.blocked; } // Vorschläge abgeben darf jedes normale Konto (Prüfung: Recht „Wachen Register“)
 function canRecruitReview(x) { return !!x && !x.ris && !x.blocked && !!rolePerms(x).guards; }
 const RC_ST = ['offen', 'in Prüfung', 'angenommen', 'abgelehnt'];
 function publicUser(u) { return { name: u.name, display: dispName(u), sid: u.sid || '', role: u.role, label: u.groupLabel || (db.roles[u.role] || {}).label || u.role, perms: u.ris ? {} : Object.assign({}, rolePerms(u), u.risx ? { ris: true } : {}, u.taskx ? { tasks: true } : {}), rank: rankOf(u.role), inv: !!u.inv && !u.ris, decl: canDecl(u), ris: !!u.ris, main: u.name === MAIN, fx: canForum(u), rc: canRecruit(u), rcr: canRecruitReview(u), mustChange: !!u.mustChange, expires: u.expires || 0, prefs: u.prefs || null, dc: u.discord ? { name: u.discord.name } : null }; }
@@ -1642,7 +1642,7 @@ async function api(req, res, url) {
   /* Rekrutierungs-Vorschläge */
   if (p === '/api/recruits' || /^\/api\/recruits\/[a-f0-9]{6,20}$/.test(p)) {
     const ru = need(req, 'viewer');
-    if (!canRecruit(ru)) return send(res, 403, { error: 'Rekrutierungs-Vorschläge sind Ratsmitgliedern und dem Wachen Register vorbehalten.' });
+    if (!canRecruit(ru)) return send(res, 403, { error: 'Rekrutierungs-Vorschläge sind für RIS-Konten nicht verfügbar.' });
     const rev = canRecruitReview(ru);
     const out = function (x) { return Object.assign({}, x, { by: x.by, mine: x.bk === ru.name }); };
     if (p === '/api/recruits' && method === 'GET') {
