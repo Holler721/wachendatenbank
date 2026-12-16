@@ -303,15 +303,17 @@ input[type=password]{min-height:42px;background:#000;border:1px solid var(--line
 .loginbox .hintline{min-height:18px;color:var(--red)}
 .ugrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end}
 .utbl td{white-space:normal}
-.utbl{table-layout:fixed;width:100%;min-width:900px}
-.utbl th:nth-child(1){width:14%}.utbl th:nth-child(2){width:12%}.utbl th:nth-child(3){width:16%}.utbl th:nth-child(4){width:21%}
+.utbl{table-layout:fixed;width:100%;min-width:940px}
+.utbl .chip{white-space:normal;line-height:1.3}
+.utbl th:nth-child(1){width:13%}.utbl th:nth-child(2){width:11%}.utbl th:nth-child(3){width:12%}.utbl th:nth-child(4){width:15%}.utbl th:nth-child(5){width:16%}
 .utbl td{vertical-align:top}
-.utbl td input,.utbl td select{width:100%;box-sizing:border-box}
+.utbl td input,.utbl td select{width:100%;box-sizing:border-box;text-overflow:ellipsis}
+.utbl .uexp{font-size:12px;padding-left:8px;padding-right:4px}
 .utbl .ustat{display:flex;flex-direction:column;gap:8px}
 .utbl .ustx{font-size:12px}
 .utbl .chips{display:flex;flex-wrap:wrap;gap:4px}
 .utbl .chips:empty{display:none}
-.utbl .acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.utbl .acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:6px}
 .utbl .acts .btn{width:100%;min-height:36px;padding:0 10px;justify-content:center;text-align:center;white-space:normal;line-height:1.2}
 .btn[aria-pressed=true]{background:rgba(150,150,150,.2);border-color:var(--amber);color:#fff}
 .card.static{cursor:default}
@@ -566,7 +568,7 @@ html.fx-wide .app{max-width:none}
       <section class="panel" id="usersPanel" aria-labelledby="usH" hidden>
         <h2 id="usH">Konten verwalten</h2>
         <p class="muted" style="margin:0">Schatten lesen nur. Phantome pflegen das Personenregister, schreiben Berichte und starten Operationen. Der Spektral Rat darf alle Inhalte bearbeiten. Die Schatten Leitung verwaltet zusätzlich Konten. Schatten-Leitungs-Konten legt nur das Haupt-Owner-Konto an. Namen dürfen Leerzeichen und Großbuchstaben enthalten (z. B. „Nario Zeyscho“), bei der Anmeldung ist die Schreibweise egal. Jedes Konto bekommt automatisch eine Wächter ID, die du hier ändern kannst.</p>
-        <div class="tbl"><table class="utbl"><thead><tr><th>Name</th><th>Wächter ID</th><th>Rolle</th><th>Status</th><th>Aktion</th></tr></thead><tbody id="uBody"></tbody></table></div>
+        <div class="tbl"><table class="utbl"><thead><tr><th>Name</th><th>Wächter ID</th><th>Rolle</th><th>Rechte</th><th>Status</th><th>Aktion</th></tr></thead><tbody id="uBody"></tbody></table></div>
         <h2 style="margin-top:6px">Neues Konto</h2>
         <form id="newUserForm" class="ugrid">
           <div class="field"><label for="nuName">NAME (Z. B. NARIO ZEYSCHO)</label><input id="nuName" type="text" autocomplete="off" required minlength="3" maxlength="40"></div>
@@ -2647,15 +2649,15 @@ function renderKonto(){
         nm='<input type="text" class="udisp" maxlength="40" value="'+esc(dn)+'" aria-label="Name von '+esc(dn)+'" title="Nur Groß- und Kleinschreibung änderbar">',
         sid='<input type="text" class="usid mono" maxlength="20" value="'+esc(u.sid||'')+'" aria-label="Wächter ID von '+esc(dn)+'">',
         sv='<button class="btn sm" data-uact="save">Speichern</button>';
-      if(u.untouchable)return '<tr><td><b>'+esc(dn)+'</b></td><td class="mono">'+esc(u.sid||'')+'</td><td><span class="chip vio">'+esc(u.groupLabel||RN('owner'))+'</span> <span class="chip cyan">Unantastbar</span></td><td class="muted">nur das Konto selbst (Passwort ändern)</td><td class="muted">unantastbar</td></tr>';
-      if(u.main)return '<tr data-u="'+esc(u.name)+'" data-i="'+(u.inv?'1':'')+'">'+(isMain?'<td>'+nm+'</td><td>'+sid+'</td>':'<td><b>'+esc(dn)+'</b></td><td class="mono">'+esc(u.sid||'')+'</td>')+'<td><span class="chip vio">Haupt-Owner</span></td><td class="muted">über „Passwort ändern“</td><td>'+(isMain?'<div class="acts">'+sv+'<button class="btn sm ghost" data-uact="inv">'+(u.inv?'Ermittler entziehen':'Jedi Ermittler')+'</button></div>':'<span class="muted">nicht änderbar</span>')+'</td></tr>';
-      if(u.name===H.user.name&&H.user.role!=='owner')return '<tr><td><b>'+esc(dn)+'</b></td><td class="mono">'+esc(u.sid||'')+'</td><td>'+esc(RN(u.role))+'</td><td class="muted">dein Konto</td><td class="muted">nicht änderbar</td></tr>';
-      if(H.user.role!=='owner'&&u.role!=='owner'&&!canAssignC(u.role))return '<tr><td><b>'+esc(dn)+'</b></td><td class="mono">'+esc(u.sid||'')+'</td><td>'+esc(RN(u.role))+'</td><td class="muted">höhere Rechte</td><td class="muted">nur Schatten Leitung</td></tr>';
-      if(u.role==='owner'&&!isMain)return '<tr><td><b>'+esc(dn)+'</b></td><td class="mono">'+esc(u.sid||'')+'</td><td><span class="chip vio">'+RN('owner')+'</span></td><td class="muted">nur Haupt-Owner</td><td class="muted">nur Haupt-Owner</td></tr>';
+      if(u.untouchable)return '<tr><td><b>'+esc(dn)+'</b></td><td class="mono">'+esc(u.sid||'')+'</td><td><span class="chip vio">'+esc(u.groupLabel||RN('owner'))+'</span> <span class="chip cyan">Unantastbar</span></td><td class="muted">–</td><td class="muted">nur das Konto selbst (Passwort ändern)</td><td class="muted">unantastbar</td></tr>';
+      if(u.main)return '<tr data-u="'+esc(u.name)+'" data-i="'+(u.inv?'1':'')+'">'+(isMain?'<td>'+nm+'</td><td>'+sid+'</td>':'<td><b>'+esc(dn)+'</b></td><td class="mono">'+esc(u.sid||'')+'</td>')+'<td><span class="chip vio">Haupt-Owner</span></td><td class="muted">–</td><td class="muted">über „Passwort ändern“</td><td>'+(isMain?'<div class="acts">'+sv+'<button class="btn sm ghost" data-uact="inv">'+(u.inv?'Ermittler entziehen':'Jedi Ermittler')+'</button></div>':'<span class="muted">nicht änderbar</span>')+'</td></tr>';
+      if(u.name===H.user.name&&H.user.role!=='owner')return '<tr><td><b>'+esc(dn)+'</b></td><td class="mono">'+esc(u.sid||'')+'</td><td>'+esc(RN(u.role))+'</td><td class="muted">–</td><td class="muted">dein Konto</td><td class="muted">nicht änderbar</td></tr>';
+      if(H.user.role!=='owner'&&u.role!=='owner'&&!canAssignC(u.role))return '<tr><td><b>'+esc(dn)+'</b></td><td class="mono">'+esc(u.sid||'')+'</td><td>'+esc(RN(u.role))+'</td><td class="muted">–</td><td class="muted">höhere Rechte</td><td class="muted">nur Schatten Leitung</td></tr>';
+      if(u.role==='owner'&&!isMain)return '<tr><td><b>'+esc(dn)+'</b></td><td class="mono">'+esc(u.sid||'')+'</td><td><span class="chip vio">'+RN('owner')+'</span></td><td class="muted">–</td><td class="muted">nur Haupt-Owner</td><td class="muted">nur Haupt-Owner</td></tr>';
       var opts=roles.map(function(r){return '<option value="'+r+'"'+(u.role===r?' selected':'')+'>'+RN(r)+'</option>'}).join('');
       return '<tr data-u="'+esc(u.name)+'" data-b="'+(u.blocked?'1':'')+'" data-i="'+(u.inv?'1':'')+'" data-d="'+(u.decl?'1':'')+'" data-x="'+(u.risx?'1':'')+'" data-t="'+(u.taskx?'1':'')+'"><td>'+nm+'</td><td>'+sid+'</td>'+
        '<td><select class="urole" aria-label="Rolle von '+esc(dn)+'">'+opts+'</select></td>'+
-       '<td class="muted"><div class="ustat"><div class="ustx">'+(u.mustChange?'wartet auf erste Anmeldung':'Passwort selbst gewählt')+'</div><div class="chips">'+(u.inv?'<span class="chip cyan">Jedi Ermittler</span>':'')+(u.decl?'<span class="chip vio">Deklassifizierer</span>':'')+(u.risx?'<span class="chip amber">RIS-Zugriff (einzeln)</span>':'')+(u.taskx?'<span class="chip vio">Darf Aufgaben verteilen</span>':'')+(u.dc?'<span class="chip cyan">Discord verbunden</span>':'')+(u.ris?'<span class="chip amber">RIS-Konto</span>':'')+(u.blocked?'<span class="chip red">Gesperrt</span>':'')+(u.expires?'<span class="chip '+(u.expires<=Date.now()?'red':'vio')+'">'+(u.expires<=Date.now()?'abgelaufen seit ':'Temporär bis ')+esc(expTxt(u.expires))+'</span>':'')+'</div><select class="uexp" aria-label="Gültigkeit ändern"><option value="">Gültigkeit ändern …</option><option value="none">Unbefristet</option><option value="1h">1 Stunde ab jetzt</option><option value="24h">24 Stunden ab jetzt</option><option value="7d">7 Tage ab jetzt</option><option value="30d">30 Tage ab jetzt</option></select></div></td>'+
+       '<td class="muted"><div class="chips">'+(u.inv?'<span class="chip cyan">Jedi Ermittler</span>':'')+(u.decl?'<span class="chip vio">Deklassifizierer</span>':'')+(u.risx?'<span class="chip amber">RIS-Zugriff (einzeln)</span>':'')+(u.taskx?'<span class="chip vio">Darf Aufgaben verteilen</span>':'')+'</div></td><td class="muted"><div class="ustat"><div class="ustx">'+(u.mustChange?'wartet auf erste Anmeldung':'Passwort selbst gewählt')+'</div><div class="chips">'+(u.dc?'<span class="chip cyan">Discord verbunden</span>':'')+(u.ris?'<span class="chip amber">RIS-Konto</span>':'')+(u.blocked?'<span class="chip red">Gesperrt</span>':'')+(u.expires?'<span class="chip '+(u.expires<=Date.now()?'red':'vio')+'">'+(u.expires<=Date.now()?'abgelaufen seit ':'Temporär bis ')+esc(expTxt(u.expires))+'</span>':'')+'</div><select class="uexp" aria-label="Gültigkeit ändern"><option value="">Gültigkeit ändern …</option><option value="none">Unbefristet</option><option value="1h">1 Stunde ab jetzt</option><option value="24h">24 Stunden ab jetzt</option><option value="7d">7 Tage ab jetzt</option><option value="30d">30 Tage ab jetzt</option></select></div></td>'+
        '<td><div class="acts">'+sv+''+(H.user.role==='owner'?'<button class="btn sm ghost" data-uact="inv">'+(u.inv?'Ermittler entziehen':'Jedi Ermittler')+'</button>'+(u.ris?'':'<button class="btn sm ghost" data-uact="decl">'+(u.decl?'Deklassifizieren entziehen':'Deklassifizieren erlauben')+'</button><button class="btn sm ghost" data-uact="risx">'+(u.risx?'RIS-Zugriff entziehen':'RIS-Zugriff erteilen')+'</button><button class="btn sm ghost" data-uact="taskx">'+(u.taskx?'Aufgaben-Recht entziehen':'Aufgaben verteilen erlauben')+'</button>'+(u.dc?'<button class="btn sm ghost" data-uact="dcun">Discord trennen</button>':'')):'')+'<button class="btn sm ghost" data-uact="block">'+(u.blocked?'Entsperren':'Sperren')+'</button><button class="btn sm" data-uact="pw">Neues Passwort erzeugen</button><button class="btn sm danger" data-uact="del">Löschen</button></div></td></tr>';
     }).join('');
   }).catch(apiErr);
