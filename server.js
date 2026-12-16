@@ -278,6 +278,7 @@ function normalizeDb() {
   if (!isObj(db.guards)) db.guards = {};
   if (!isObj(db.forum)) db.forum = {};
   if (!Array.isArray(db.forum.posts)) db.forum.posts = [];
+  if (!Array.isArray(db.recruits)) db.recruits = [];
   ['powers', 'tasks'].forEach(function (k) { if (!isObj(db.archive[k])) db.archive[k] = {}; });
   if (!Array.isArray(db.logs)) db.logs = [];
   if (!isObj(db.map)) db.map = { nodes: [], edges: [], rev: 1 };
@@ -750,7 +751,10 @@ function cleanPrefs(b) {
 }
 function isRatUser(x) { return /^ratsmitglied(er)?$/.test(String(x.groupLabel || (db.roles[x.role] || {}).label || '').trim().toLowerCase()); }
 function canForum(x) { return !!x && !x.ris && !x.blocked && !x.untouchable && x.name !== MAIN && !isRatUser(x) && (x.role === 'editor' || x.role === 'owner' || !!(db.guards[x.name] && db.guards[x.name].trainer)); }
-function publicUser(u) { return { name: u.name, display: dispName(u), sid: u.sid || '', role: u.role, label: u.groupLabel || (db.roles[u.role] || {}).label || u.role, perms: u.ris ? {} : Object.assign({}, rolePerms(u), u.risx ? { ris: true } : {}, u.taskx ? { tasks: true } : {}), rank: rankOf(u.role), inv: !!u.inv && !u.ris, decl: canDecl(u), ris: !!u.ris, main: u.name === MAIN, fx: canForum(u), mustChange: !!u.mustChange, expires: u.expires || 0, prefs: u.prefs || null, dc: u.discord ? { name: u.discord.name } : null }; }
+function canRecruit(x) { return !!x && !x.ris && !x.blocked && (isRatUser(x) || !!rolePerms(x).guards); } // Vorschläge abgeben: Ratsmitglieder und Wachen-Register-Recht
+function canRecruitReview(x) { return !!x && !x.ris && !x.blocked && !!rolePerms(x).guards; }
+const RC_ST = ['offen', 'in Prüfung', 'angenommen', 'abgelehnt'];
+function publicUser(u) { return { name: u.name, display: dispName(u), sid: u.sid || '', role: u.role, label: u.groupLabel || (db.roles[u.role] || {}).label || u.role, perms: u.ris ? {} : Object.assign({}, rolePerms(u), u.risx ? { ris: true } : {}, u.taskx ? { tasks: true } : {}), rank: rankOf(u.role), inv: !!u.inv && !u.ris, decl: canDecl(u), ris: !!u.ris, main: u.name === MAIN, fx: canForum(u), rc: canRecruit(u), rcr: canRecruitReview(u), mustChange: !!u.mustChange, expires: u.expires || 0, prefs: u.prefs || null, dc: u.discord ? { name: u.discord.name } : null }; }
 function cleanUntil(x) {
   const n = Number(x), now = Date.now();
   if (!isFinite(n) || n < now + 60000 || n > now + 400 * 86400000) { const e = new Error('Das Ablaufdatum muss zwischen 1 Minute und 400 Tagen in der Zukunft liegen.'); e.status = 400; throw e; }
@@ -1622,6 +1626,48 @@ async function api(req, res, url) {
       return send(res, 200, { ok: true });
     }
     if (method === 'DELETE') { db.forum.posts = db.forum.posts.filter(function (x) { return x !== fp; }); logAct(fu, 'Forenbeitrag verworfen', fp.ti); bump(); return send(res, 200, { ok: true }); }
+  }
+  /* Rekrutierungs-Vorschläge */
+  if (p === '/api/recruits' || /^\/api\/recruits\/[a-f0-9]{6,20}$/.test(p)) {
+    const ru = need(req, 'viewer');
+    if (!canRecruit(ru)) return send(res, 403, { error: 'Rekrutierungs-Vorschläge sind Ratsmitgliedern und dem Wachen Register vorbehalten.' });
+    const rev = canRecruitReview(ru);
+    const out = function (x) { return Object.assign({}, x, { by: x.by, mine: x.bk === ru.name }); };
+    if (p === '/api/recruits' && method === 'GET') {
+      const list = db.recruits.filter(function (x) { return rev || x.bk === ru.name; }).slice().reverse().map(out);
+      return send(res, 200, { list: list, review: rev });
+    }
+    if (p === '/api/recruits' && method === 'POST') {
+      const b = await readBody(req);
+      const name = str(b.name, 80), why = str(b.why, 1500);
+      if (!name || !why) return send(res, 400, { error: 'Name des Jedi und Begründung müssen ausgefüllt sein.' });
+      if (db.recruits.length >= 500) return send(res, 400, { error: 'Zu viele Vorschläge. Bitte zuerst alte löschen.' });
+      const o = { id: newId(), name: name, rank: str(b.rank, 80), why: why, st: 'offen', note: '', by: dispName(ru), bk: ru.name, ts: Date.now() };
+      db.recruits.push(o); logAct(ru, 'Rekrutierungs-Vorschlag abgegeben', name); bump();
+      return send(res, 200, { ok: true, id: o.id });
+    }
+    const rm = /^\/api\/recruits\/([a-f0-9]{6,20})$/.exec(p);
+    const cur = rm && db.recruits.filter(function (x) { return x.id === rm[1]; })[0];
+    if (!cur || (!rev && cur.bk !== ru.name)) return send(res, 404, { error: 'Vorschlag nicht gefunden.' });
+    if (method === 'PATCH') {
+      const b = await readBody(req);
+      if (rev) {
+        if (b.st !== undefined) { if (RC_ST.indexOf(b.st) < 0) return send(res, 400, { error: 'Ungültiger Status.' }); cur.st = b.st; cur.dec = dispName(ru); cur.dts = Date.now(); }
+        if (b.note !== undefined) cur.note = str(b.note, 500);
+      }
+      if (cur.bk === ru.name && cur.st === 'offen') {
+        if (b.name !== undefined) { const n = str(b.name, 80); if (!n) return send(res, 400, { error: 'Name fehlt.' }); cur.name = n; }
+        if (b.rank !== undefined) cur.rank = str(b.rank, 80);
+        if (b.why !== undefined) { const w = str(b.why, 1500); if (!w) return send(res, 400, { error: 'Begründung fehlt.' }); cur.why = w; }
+      }
+      logAct(ru, 'Rekrutierungs-Vorschlag geändert', cur.name + (b.st !== undefined ? ' → ' + cur.st : '')); bump();
+      return send(res, 200, { ok: true });
+    }
+    if (method === 'DELETE') {
+      if (!rev && cur.st !== 'offen') return send(res, 403, { error: 'Bearbeitete Vorschläge können nur das Wachen Register löschen.' });
+      db.recruits = db.recruits.filter(function (x) { return x !== cur; }); logAct(ru, 'Rekrutierungs-Vorschlag gelöscht', cur.name); bump();
+      return send(res, 200, { ok: true });
+    }
   }
   /* Globale Suche */
   if (p === '/api/search' && method === 'GET') {

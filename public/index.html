@@ -387,6 +387,7 @@ html.fx-wide .app{max-width:none}
       <button data-nav="aufgaben" id="navTasks" hidden><span>Aufgaben</span><small>SR-AF</small></button>
       <button data-nav="archiv"><span>Archiv</span><small>SR-AR</small></button>
       <button data-nav="wachen" id="navGuards" hidden><span>Wachen Register</span><small>SR-WR</small></button>
+      <button data-nav="rekrut" id="navRec" hidden><span>Rekrutierung</span><small>SR-RV</small></button>
       <button data-nav="ris" id="navRis" hidden><span>RIS Kooperation</span><small>SR-RK</small></button>
       <button data-nav="ermittler" id="navInv" hidden><span>Jedi Ermittler</span><small>SR-JE</small></button>
       <button data-nav="logs" id="navLogs" hidden><span>Logs</span><small>SR-LG</small></button>
@@ -627,6 +628,24 @@ html.fx-wide .app{max-width:none}
         <h2 style="margin-top:0">Forenbeiträge</h2>
         <p class="muted" style="font-size:13px;margin:0 0 10px">Bei jeder Aufnahme (neues Konto), jedem Rauswurf (Konto gelöscht) und jeder eingetragenen Fortbildung wird der Beitrag automatisch vorbereitet. Quelltext kopieren, im Forum im Quellcode-Modus einfügen und hier als gepostet markieren.</p>
         <div id="fBody" style="display:grid;gap:8px"></div>
+      </section>
+    </section>
+
+    <!-- REKRUTIERUNG -->
+    <section class="view" id="v-rekrut" hidden>
+      <header class="head"><div class="t"><div class="eyebrow">SR-RV · REKRUTIERUNG</div><h1 class="sm" data-t="Rekrutierung">Rekrutierung</h1><p class="lead" id="rcLead">Jedi vorschlagen, die man sich ansehen sollte oder die Wächter werden sollten.</p></div></header>
+      <section class="panel">
+        <h2 style="margin-top:0">Neuer Vorschlag</h2>
+        <form id="rcForm" class="fl" style="padding:12px;display:grid;gap:8px">
+          <div class="field"><label for="rcName">NAME DES JEDI</label><input id="rcName" type="text" maxlength="80" autocomplete="off" required></div>
+          <div class="field"><label for="rcRank">RANG / EINHEIT (OPTIONAL)</label><input id="rcRank" type="text" maxlength="80" autocomplete="off"></div>
+          <div class="field"><label for="rcWhy">BEGRÜNDUNG</label><textarea id="rcWhy" rows="4" maxlength="1500" required placeholder="Warum sollte man sich diesen Jedi ansehen? Was zeichnet ihn aus?"></textarea></div>
+          <div><button class="btn" type="submit">Vorschlag abgeben</button></div>
+        </form>
+      </section>
+      <section class="panel">
+        <h2 style="margin-top:0" id="rcListT">Vorschläge</h2>
+        <div id="rcBody" style="display:grid;gap:8px"></div>
       </section>
     </section>
 
@@ -919,7 +938,7 @@ function applyRights(){
   var risOnly=!!(S.hosted&&H.user&&H.user.ris);
   $('#navRis').hidden=!(S.hosted&&H.user&&(risOnly||P('ris')));if(S.view==='ris'&&$('#navRis').hidden)go('dashboard');
   $$('#nav button').forEach(function(b){if(risOnly&&b.dataset.nav!=='ris'&&b.id!=='navKonto'&&b.id!=='navPref')b.hidden=true});
-  $('#navGuards').hidden=!(S.hosted&&H.user&&!risOnly&&H.user.perms&&H.user.perms.guards);$('#searchBtn').hidden=!(S.hosted&&H.user&&!risOnly);if(S.view==='wachen'&&$('#navGuards').hidden)go('dashboard');
+  $('#navGuards').hidden=!(S.hosted&&H.user&&!risOnly&&H.user.perms&&H.user.perms.guards);$('#navRec').hidden=!(S.hosted&&H.user&&!risOnly&&H.user.rc);if(S.view==='rekrut'&&$('#navRec').hidden)go('dashboard');$('#searchBtn').hidden=!(S.hosted&&H.user&&!risOnly);if(S.view==='wachen'&&$('#navGuards').hidden)go('dashboard');
   $('#navTasks').hidden=!(S.hosted&&H.user&&!risOnly);if(S.view==='aufgaben'&&$('#navTasks').hidden)go('dashboard');
   $('#navInv').hidden=!(S.hosted&&H.user&&H.user.inv);if(S.view==='ermittler'&&$('#navInv').hidden)go('dashboard');
   $('#navLogs').hidden=!(S.hosted&&P('logs'));if(S.view==='logs'&&!(S.hosted&&P('logs')))go('dashboard');
@@ -979,7 +998,7 @@ function renderOpsMini(){
 }
 
 /* ---------- Einstellungen (pro Konto) ---------- */
-var NAVK=[['dashboard','Dashboard'],['register','Personenregister'],['berichte','Berichte'],['karte','Galaxis Karte'],['ops','Operationen'],['auftraege','Aktive Aufträge'],['archiv','Archiv'],['wachen','Wachen Register'],['ris','RIS Kooperation'],['ermittler','Jedi Ermittler'],['logs','Logs'],['konto','Konto'],['aufgaben','Aufgaben']];
+var NAVK=[['dashboard','Dashboard'],['register','Personenregister'],['berichte','Berichte'],['karte','Galaxis Karte'],['ops','Operationen'],['auftraege','Aktive Aufträge'],['archiv','Archiv'],['wachen','Wachen Register'],['rekrut','Rekrutierung'],['ris','RIS Kooperation'],['ermittler','Jedi Ermittler'],['logs','Logs'],['konto','Konto'],['aufgaben','Aufgaben']];
 var ACC=[['#c4c4c4','Grau (Standard)'],['#5aa0ff','Blau'],['#4dd6e6','Türkis'],['#5fd38d','Grün'],['#e0b84a','Gold'],['#ff8a3d','Orange'],['#b57cff','Violett'],['#ff6f9f','Rosa']];
 var PREF={};
 function prefDefault(){return {accent:'',density:'normal',nav:[],hide:[],theme:'dark',bg:'',font:'display',radius:'normal',scale:100,contrast:'normal',stars:true,ticker:true,scan:true,calm:false,noboot:false,wide:false,start:''}}
@@ -1681,7 +1700,7 @@ function umbraFlow(){
 $('#umBtn').addEventListener('click',function(){if(S.phase===2)umbraTo(0);else umbraFlow()});
 $('#umCancel').addEventListener('click',function(){setPhase(0)});
 
-var VIEWS={aufgaben:1,einstellungen:1,auftraege:1,dashboard:1,register:1,berichte:1,karte:1,ops:1,konto:1,logs:1,ermittler:1,ris:1,archiv:1,wachen:1};
+var VIEWS={aufgaben:1,einstellungen:1,auftraege:1,dashboard:1,register:1,berichte:1,karte:1,ops:1,konto:1,logs:1,ermittler:1,ris:1,archiv:1,wachen:1,rekrut:1};
 /* ---------- RIS Kooperation ---------- */
 var RIS={data:{wachen:[],ris:[],write:{},side:'',others:false},edit:null,att:[]};
 var RISB=[['wachen','Berichts Austausch Wachen','Berichte der Wachen an das RIS'],['ris','Berichts Austausch RIS','Berichte des RIS an die Wachen']];
@@ -2123,6 +2142,26 @@ $('#xlAc').addEventListener('mousedown',function(e){var b=e.target.closest('[dat
 
 /* ---------- Forenbeiträge ---------- */
 var FP={list:[],open:{}};
+var RC={list:[],review:false};
+var RC_ST=['offen','in Prüfung','angenommen','abgelehnt'],RC_C={'offen':'amber','in Prüfung':'vio','angenommen':'cyan','abgelehnt':'red'};
+function renderRc(){
+  var el=$('#rcBody');if(!el)return;
+  $('#rcListT').textContent=RC.review?'Alle Vorschläge':'Meine Vorschläge';
+  el.innerHTML=RC.list.length?RC.list.map(function(x){
+    var rv=RC.review,own=x.mine&&x.st==='offen';
+    return '<div class="fl" style="padding:10px 12px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><span><b>'+esc(x.name)+'</b>'+(x.rank?' <span class="muted">· '+esc(x.rank)+'</span>':'')+'</span><span><span class="chip '+(RC_C[x.st]||'')+'">'+esc(x.st.toUpperCase())+'</span> <span class="muted" style="font-size:12px">'+esc(fDate(x.ts))+' · '+esc(x.by)+'</span></span></div>'+
+    '<div style="white-space:pre-wrap;margin-top:6px;font-size:14px">'+esc(x.why)+'</div>'+
+    (x.note?'<div class="muted" style="margin-top:6px;font-size:13px">Anmerkung'+(x.dec?' ('+esc(x.dec)+')':'')+': '+esc(x.note)+'</div>':'')+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center">'+
+    (rv?'<select data-rcst="'+esc(x.id)+'">'+RC_ST.map(function(t){return '<option'+(t===x.st?' selected':'')+'>'+esc(t)+'</option>'}).join('')+'</select><button class="btn sm ghost" data-rcact="note" data-id="'+esc(x.id)+'">Anmerkung</button>':'')+
+    (rv||own?'<button class="btn sm ghost" data-rcact="del" data-id="'+esc(x.id)+'">Löschen</button>':'')+'</div></div>'}).join(''):'<p class="muted" style="margin:0">Noch keine Vorschläge.</p>';
+}
+function loadRc(){api('GET','/api/recruits').then(function(j){RC.list=j.list||[];RC.review=!!j.review;$('#rcLead').textContent=RC.review?'Vorschläge der Ratsmitglieder: prüfen, Status setzen und kommentieren.':'Jedi vorschlagen, die man sich ansehen sollte oder die Wächter werden sollten. Das Wachen Register prüft deine Vorschläge.';renderRc()}).catch(function(err){if(!(err&&err.code==='lockdown'))apiErr(err)})}
+$('#rcForm').addEventListener('submit',function(e){e.preventDefault();var f=this;api('POST','/api/recruits',{name:$('#rcName').value,rank:$('#rcRank').value,why:$('#rcWhy').value}).then(function(){f.reset();toast('Vorschlag abgegeben.','cyan');loadRc()}).catch(apiErr)});
+$('#rcBody').addEventListener('change',function(e){var c=e.target.closest('[data-rcst]');if(!c)return;api('PATCH','/api/recruits/'+c.dataset.rcst,{st:c.value}).then(function(){toast('Status gesetzt.','cyan');loadRc()}).catch(apiErr)});
+$('#rcBody').addEventListener('click',function(e){var b=e.target.closest('[data-rcact]');if(!b)return;var id=b.dataset.id,x=RC.list.filter(function(y){return y.id===id})[0];if(!x)return;
+  if(b.dataset.rcact==='note'){var n=prompt('Anmerkung zum Vorschlag:',x.note||'');if(n===null)return;api('PATCH','/api/recruits/'+id,{note:n}).then(function(){toast('Anmerkung gespeichert.','cyan');loadRc()}).catch(apiErr)}
+  else if(b.dataset.rcact==='del'){if(!confirm('Diesen Vorschlag löschen?'))return;api('DELETE','/api/recruits/'+id).then(function(){toast('Gelöscht.','red');loadRc()}).catch(apiErr)}});
 var FP_K={join:'cyan',leave:'red',exam:'amber'};
 function renderFP(){
   var el=$('#fBody');if(!el)return;
@@ -2284,7 +2323,7 @@ function go(v){
   if(S.hosted&&H.user&&H.user.ris&&v!=='ris'&&v!=='konto'&&v!=='einstellungen')v='ris';S.view=v;
   $$('.view').forEach(function(s){s.hidden=s.id!=='v-'+v});
   $$('#nav button').forEach(function(b){b.setAttribute('aria-current',b.dataset.nav===v?'page':'false')});
-  if(v==='register')renderRegister();if(v==='berichte')renderReports();if(v==='karte'){syncMap();renderNode()}if(v==='ops')renderOps();if(v==='konto')renderKonto();if(v==='aufgaben')renderTasks();if(v==='logs'){if(!(S.hosted&&P('logs'))){go('dashboard');return}loadLogs()}if(v==='ris'){if(!(S.hosted&&H.user&&(H.user.ris||P('ris')))){go('dashboard');return}RIS.edit=null;renderRis();loadRis()}if(v==='auftraege')renderOrders();if(v==='einstellungen')renderPrefs();if(v==='archiv'){if(!(S.hosted&&H.user&&!H.user.ris)){go('dashboard');return}AR.edit=null;renderAr();loadAr()}if(v==='wachen'){if(!(S.hosted&&H.user&&H.user.perms&&H.user.perms.guards)){go('dashboard');return}G.form=null;renderG();loadG();loadFP()}if(v==='ermittler'){if(!(S.hosted&&H.user&&H.user.inv)){go('dashboard');return}INV.edit=null;renderInv();loadInv()}
+  if(v==='register')renderRegister();if(v==='berichte')renderReports();if(v==='karte'){syncMap();renderNode()}if(v==='ops')renderOps();if(v==='konto')renderKonto();if(v==='aufgaben')renderTasks();if(v==='logs'){if(!(S.hosted&&P('logs'))){go('dashboard');return}loadLogs()}if(v==='ris'){if(!(S.hosted&&H.user&&(H.user.ris||P('ris')))){go('dashboard');return}RIS.edit=null;renderRis();loadRis()}if(v==='auftraege')renderOrders();if(v==='einstellungen')renderPrefs();if(v==='archiv'){if(!(S.hosted&&H.user&&!H.user.ris)){go('dashboard');return}AR.edit=null;renderAr();loadAr()}if(v==='wachen'){if(!(S.hosted&&H.user&&H.user.perms&&H.user.perms.guards)){go('dashboard');return}G.form=null;renderG();loadG();loadFP()}if(v==='rekrut'){if(!(S.hosted&&H.user&&H.user.rc)){go('dashboard');return}loadRc()}if(v==='ermittler'){if(!(S.hosted&&H.user&&H.user.inv)){go('dashboard');return}INV.edit=null;renderInv();loadInv()}
   if(v==='dashboard'){renderDash();renderCards()}
   if(location.hash!=='#'+v){try{location.hash=v}catch(e){}}
   window.scrollTo(0,0);
@@ -2443,7 +2482,7 @@ function showLogin(){tkStop();S.startDone=false;applyPrefs(null);
   clearInterval(H.timer);hideLock();
   S.canWrite=false;S.canMap=false;S.role='Nur Lesen';S.persons=[];S.reports=[];ops=[];S.rep=null;S.repEdit=null;S.selP=null;H.rev=0;
   if(S.editing)leaveEdit();
-  $('#login').hidden=false;$('#logoutBtn').hidden=true;$('#searchBtn').hidden=true;$('#navInv').hidden=true;$('#navRis').hidden=true;$('#navGuards').hidden=true;$$('#nav button').forEach(function(b){if(b.dataset.nav==='dashboard'||b.dataset.nav==='register'||b.dataset.nav==='berichte'||b.dataset.nav==='karte'||b.dataset.nav==='ops'||b.dataset.nav==='archiv')b.hidden=false});INV.data={covers:[],informants:[],talks:[]};$('#navKonto').hidden=true;$('#navLogs').hidden=true;
+  $('#login').hidden=false;$('#logoutBtn').hidden=true;$('#searchBtn').hidden=true;$('#navInv').hidden=true;$('#navRis').hidden=true;$('#navGuards').hidden=true;$('#navRec').hidden=true;$$('#nav button').forEach(function(b){if(b.dataset.nav==='dashboard'||b.dataset.nav==='register'||b.dataset.nav==='berichte'||b.dataset.nav==='karte'||b.dataset.nav==='ops'||b.dataset.nav==='archiv')b.hidden=false});INV.data={covers:[],informants:[],talks:[]};$('#navKonto').hidden=true;$('#navLogs').hidden=true;
   if(S.view==='konto')go('dashboard');
   applyRights();
 }
