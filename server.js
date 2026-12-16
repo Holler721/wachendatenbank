@@ -612,6 +612,7 @@ function cleanMap(b) {
 
 
 /* ---------- Forenbeiträge (WoltLab-HTML) bei Aufnahme, Rauswurf und Fortbildung ---------- */
+const FORUM_THREAD = process.env.FORUM_THREAD || 'https://www.einfach-gaming.de/forum/thread/36696-orden-der-schatten';
 const FORUM_IMG = process.env.FORUM_IMG || 'https://i.imgur.com/6ogxbYn.png';
 function hx(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function forumHtml(kind, v) {
@@ -1456,7 +1457,7 @@ async function api(req, res, url) {
     logAct(me, 'Konto angelegt', display + ' (' + sid + ', ' + ((db.roles[b.role] || {}).label || b.role) + (until ? ', befristet bis ' + untilTxt(until) : '') + (b.inv ? ', Jedi Ermittler' : '') + (isRis ? ', RIS-Konto' : '') + ')');
     const fpost = isRis ? null : forumQueue('join', { rank: (db.roles[b.role] || {}).label || b.role, name: display, reason: str(b.reason, 500) }, me);
     save();
-    return send(res, 200, { ok: true, username: display, sid: sid, password: pw, forum: fpost && canForum(me) ? { id: fpost.id, ti: fpost.ti, html: fpost.html } : undefined });
+    return send(res, 200, { ok: true, username: display, sid: sid, password: pw, forum: fpost && canForum(me) ? { id: fpost.id, ti: fpost.ti, html: fpost.html, thread: FORUM_THREAD } : undefined });
   }
   if (p === '/api/inv' && method === 'GET') {
     needInv(req);
@@ -1601,7 +1602,7 @@ async function api(req, res, url) {
         let fpost = null;
         if (col === 'exams') fpost = forumQueue('exam', { rank: tu.groupLabel || (db.roles[tu.role] || {}).label || tu.role, name: dispName(tu), ti: o.ti }, gu);
         bump();
-        return send(res, 200, { ok: true, id: o.id, forum: fpost && canForum(gu) ? { id: fpost.id, ti: fpost.ti, html: fpost.html } : undefined });
+        return send(res, 200, { ok: true, id: o.id, forum: fpost && canForum(gu) ? { id: fpost.id, ti: fpost.ti, html: fpost.html, thread: FORUM_THREAD } : undefined });
       }
       const cur = arr.filter(function (x) { return x.id === m[3]; })[0];
       if (!cur) return send(res, 404, { error: one + ' nicht gefunden.' });
@@ -1611,7 +1612,7 @@ async function api(req, res, url) {
   }
   if (p === '/api/forum' && method === 'GET') {
     const fg = need(req, 'guards'); if (!canForum(fg)) return send(res, 403, { error: 'Forenbeiträge sehen nur Ausbilder.' });
-    return send(res, 200, { list: db.forum.posts.slice().reverse().slice(0, 100) });
+    return send(res, 200, { list: db.forum.posts.slice().reverse().slice(0, 100), thread: FORUM_THREAD });
   }
   m = /^\/api\/forum\/([a-f0-9]{6,20})$/.exec(p);
   if (m) {
@@ -1955,7 +1956,7 @@ async function api(req, res, url) {
       save();
       return send(res, 200, { ok: true, username: dispName(u), password: pw });
     }
-    if (method === 'DELETE') { logAct(me, 'Konto gelöscht', dispName(u) + ' (' + (u.sid || '-') + ')'); let fpost = null; if (!u.ris) fpost = forumQueue('leave', { rank: u.groupLabel || (db.roles[u.role] || {}).label || u.role, name: dispName(u), reason: str(url.searchParams.get('reason'), 500) }, me); delete db.users[key]; delete db.guards[key]; save(); return send(res, 200, { ok: true, forum: fpost && canForum(me) ? { id: fpost.id, ti: fpost.ti, html: fpost.html } : undefined }); }
+    if (method === 'DELETE') { logAct(me, 'Konto gelöscht', dispName(u) + ' (' + (u.sid || '-') + ')'); let fpost = null; if (!u.ris) fpost = forumQueue('leave', { rank: u.groupLabel || (db.roles[u.role] || {}).label || u.role, name: dispName(u), reason: str(url.searchParams.get('reason'), 500) }, me); delete db.users[key]; delete db.guards[key]; save(); return send(res, 200, { ok: true, forum: fpost && canForum(me) ? { id: fpost.id, ti: fpost.ti, html: fpost.html, thread: FORUM_THREAD } : undefined }); }
   }
   return send(res, 404, { error: 'Nicht gefunden.' });
 }

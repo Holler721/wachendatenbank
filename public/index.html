@@ -627,6 +627,7 @@ html.fx-wide .app{max-width:none}
       <section class="panel" id="fPanel" hidden>
         <h2 style="margin-top:0">Forenbeiträge</h2>
         <p class="muted" style="font-size:13px;margin:0 0 10px">Bei jeder Aufnahme (neues Konto), jedem Rauswurf (Konto gelöscht) und jeder eingetragenen Fortbildung wird der Beitrag automatisch vorbereitet. Quelltext kopieren, im Forum im Quellcode-Modus einfügen und hier als gepostet markieren.</p>
+        <a id="fThread" class="btn sm ghost" target="_blank" rel="noopener noreferrer" hidden style="margin-bottom:10px">Zum Forum-Thread öffnen</a>
         <div id="fBody" style="display:grid;gap:8px"></div>
       </section>
     </section>
@@ -2172,7 +2173,7 @@ function renderFP(){
    (x.status==='gepostet'?'<button class="btn sm ghost" data-fpact="reopen" data-id="'+esc(x.id)+'">Wieder auf offen</button>':'<button class="btn sm ghost" data-fpact="done" data-id="'+esc(x.id)+'">Als gepostet markieren</button>')+
    '<button class="btn sm danger" data-fpact="del" data-id="'+esc(x.id)+'">Verwerfen</button></div></div>'}).join(''):'<p class="muted" style="font-size:13px;margin:0">Noch keine Forenbeiträge.</p>';
 }
-function loadFP(){var fpn=$('#fPanel');if(fpn)fpn.hidden=!(H.user&&H.user.fx);if(!(H.user&&H.user.fx))return;api('GET','/api/forum').then(function(j){FP.list=j.list||[];renderFP()}).catch(function(){})}
+function loadFP(){var fpn=$('#fPanel');if(fpn)fpn.hidden=!(H.user&&H.user.fx);if(!(H.user&&H.user.fx))return;api('GET','/api/forum').then(function(j){FP.list=j.list||[];FP.thread=j.thread||'';var tl=$('#fThread');if(tl&&/^https?:\/\//.test(FP.thread)){tl.href=FP.thread;tl.hidden=false}renderFP()}).catch(function(){})}
 $('#fBody').addEventListener('click',function(e){
   var b=e.target.closest('[data-fpact]');if(!b)return;var id=b.dataset.id,a=b.dataset.fpact,x=FP.list.filter(function(y){return y.id===id})[0];if(!x)return;
   if(a==='show'){FP.open[id]=!FP.open[id];renderFP()}
@@ -2686,13 +2687,14 @@ function showForum(p){
   var d=document.createElement('p');d.className='muted';d.style.margin='0';d.textContent=p.ti+' – Quelltext kopieren und im Forum im Quellcode-Modus in einen neuen Beitrag einfügen.';bx.appendChild(d);
   var ta=document.createElement('textarea');ta.readOnly=true;ta.rows=12;ta.value=p.html;ta.style.cssText='width:100%;font-family:var(--mono);font-size:12px';bx.appendChild(ta);
   var row=document.createElement('div');row.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
+  var lk=document.createElement('a');lk.className='btn ghost';lk.textContent='Zum Forum öffnen';lk.target='_blank';lk.rel='noopener noreferrer';if(p.thread&&/^https?:\/\//.test(p.thread))lk.href=p.thread;
   var cp=document.createElement('button');cp.type='button';cp.className='btn';cp.textContent='Quelltext kopieren';
   cp.addEventListener('click',function(){var fb=function(){ta.focus();ta.select();toast('Text markiert: mit Strg C kopieren.','amber')};
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(p.html).then(function(){toast('Forenbeitrag kopiert.','cyan')}).catch(fb);else fb()});
   var dn=document.createElement('button');dn.type='button';dn.className='btn ghost';dn.textContent='Als gepostet markieren';
   dn.addEventListener('click',function(){var u=prompt('Link zum Forenbeitrag (optional):','');if(u===null)return;api('PATCH','/api/forum/'+encodeURIComponent(p.id),{status:'gepostet',url:u}).then(function(){toast('Als gepostet markiert.','cyan');ov.remove();if(typeof loadFP==='function')loadFP()}).catch(apiErr)});
   var cl=document.createElement('button');cl.type='button';cl.className='btn ghost';cl.textContent='Schließen';cl.addEventListener('click',function(){ov.remove();if(typeof loadFP==='function'&&S.hosted&&H.user&&H.user.perms&&H.user.perms.guards)loadFP()});
-  row.appendChild(cp);row.appendChild(dn);row.appendChild(cl);bx.appendChild(row);
+  row.appendChild(cp);if(lk.href)row.appendChild(lk);row.appendChild(dn);row.appendChild(cl);bx.appendChild(row);
   var n=document.createElement('p');n.className='muted';n.style.cssText='margin:0;font-size:12px';n.textContent='Der Beitrag bleibt auch im Wachen Register unter „Forenbeiträge“ gespeichert.';bx.appendChild(n);
   ov.appendChild(bx);ov.addEventListener('click',function(e){if(e.target===ov)cl.click()});document.body.appendChild(ov);ta.focus();ta.select();
 }
