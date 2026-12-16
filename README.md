@@ -209,3 +209,6 @@ Bei jeder Aufnahme (Konto angelegt, nicht für RIS-Konten), jedem Rauswurf (Kont
 
 ## Rekrutierung
 Ratsmitglieder (Gruppe „Ratsmitglied“/„Ratsmitglieder“) und alle Konten mit dem Recht „Wachen Register“ finden links den Reiter „Rekrutierung“. Dort geben Ratsmitglieder Vorschläge für Jedi ab, die man sich ansehen sollte oder die Wächter werden sollten (Name, optional Rang/Einheit, Begründung). Ratsmitglieder sehen nur ihre eigenen Vorschläge samt Status und Anmerkung und können offene Vorschläge löschen. Das Wachen Register sieht alle Vorschläge, setzt den Status (offen, in Prüfung, angenommen, abgelehnt), schreibt Anmerkungen und kann Vorschläge löschen.
+
+## Galaxis Karte
+Die Karte zeigt 40 aus den Klonkriegen bekannte Systeme (Republik, KUS, Neutral, Dunkle Machtpräsenz) mit Kurzinfo und vereinfachten Hyperraumrouten. Die Lage ist schematisch. Eine unveränderte alte Beispielkarte wird beim Start automatisch durch diese Karte ersetzt. Eine selbst bearbeitete Karte bleibt unangetastet: Dort lädt „Karte bearbeiten“ → „Klonkriege-Karte laden“ die Standardkarte in den Entwurf, übernommen wird sie erst mit „Speichern“.

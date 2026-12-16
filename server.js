@@ -289,6 +289,17 @@ function normalizeDb() {
   }).map(function (n) {
     return { k: n.k, id: str(n.id, 40) || n.k, x: isFinite(Number(n.x)) ? Math.max(-1.5, Math.min(2.5, Number(n.x))) : 0.5, y: isFinite(Number(n.y)) ? Math.max(-1.5, Math.min(2.5, Number(n.y))) : 0.5, s: n.s, i: str(n.i, 300) };
   });
+  { // unveränderte alte Beispielkarte durch die Klonkriege-Karte ersetzen
+    const OLD = ['Kel Varos', 'Corvane', 'Halden Reach', 'Tarsis Minor', 'Umbra Gate', 'Myrrh', 'Ossuary', 'Dren Station', 'Vell', 'Cinder'];
+    if (db.map.nodes.length === OLD.length && db.map.nodes.every(function (n, i) { return n.id === OLD[i]; })) {
+      try { const sd = JSON.parse(fs.readFileSync(path.join(__dirname, 'seed.json'), 'utf8')); if (sd.map && Array.isArray(sd.map.nodes)) {
+        const sn = stateNames(); // Status-Namen können umbenannt sein
+        db.map.nodes = sd.map.nodes.map(function (n) { return Object.assign({}, n, { s: sn.indexOf(n.s) >= 0 ? n.s : (sn.indexOf('Neutral') >= 0 ? 'Neutral' : sn[0]) }); });
+        db.map.edges = sd.map.edges;
+        Object.keys(keys).forEach(function (k) { delete keys[k]; }); db.map.nodes.forEach(function (n) { keys[n.k] = 1; });
+      } } catch (e) { /* Seed fehlt: Karte bleibt */ }
+    }
+  }
   db.map.edges = (Array.isArray(db.map.edges) ? db.map.edges : []).filter(function (e) { return Array.isArray(e) && e.length === 2 && keys[e[0]] && keys[e[1]] && e[0] !== e[1]; });
 }
 function load() {
