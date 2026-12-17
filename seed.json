@@ -5,320 +5,320 @@
    {
     "k": "n0",
     "id": "Coruscant",
-    "x": 0.483,
-    "y": 0.462,
+    "x": 0.471,
+    "y": 0.261,
     "s": "Republik",
     "i": "Hauptstadt der Republik mit Galaktischem Senat und Jedi-Tempel. Sitz von Kanzler Palpatine."
    },
    {
     "k": "n1",
     "id": "Corellia",
-    "x": 0.558,
-    "y": 0.548,
+    "x": 0.445,
+    "y": 0.545,
     "s": "Republik",
     "i": "Industriewelt der Corellianischen Werften (CEC). Wichtiger Knoten der Corellianischen Handelsroute."
    },
    {
     "k": "n2",
     "id": "Alderaan",
-    "x": 0.397,
-    "y": 0.519,
+    "x": 0.392,
+    "y": 0.377,
     "s": "Republik",
     "i": "Friedliche Kernwelt unter Senator Bail Organa. Loyales Mitglied der Republik."
    },
    {
     "k": "n3",
     "id": "Kuat",
-    "x": 0.536,
-    "y": 0.343,
+    "x": 0.478,
+    "y": 0.41,
     "s": "Republik",
     "i": "Heimat der Kuat-Triebwerkswerften. Baut Großkampfschiffe für die Republikanische Flotte."
    },
    {
     "k": "n4",
     "id": "Chandrila",
-    "x": 0.613,
-    "y": 0.431,
+    "x": 0.3,
+    "y": 0.282,
     "s": "Republik",
     "i": "Gründungswelt der Republik in den Kernwelten. Politisch einflussreich, kaum Kriegsschäden."
    },
    {
     "k": "n5",
     "id": "Fondor",
-    "x": 0.632,
-    "y": 0.635,
+    "x": 0.367,
+    "y": 0.644,
     "s": "Republik",
     "i": "Werftwelt mit großen Orbitalwerften. Liefert Raumschiffe an die Republik."
    },
    {
     "k": "n6",
     "id": "Brentaal IV",
-    "x": 0.426,
-    "y": 0.661,
+    "x": 0.283,
+    "y": 0.421,
     "s": "Republik",
     "i": "Handelsknoten an der Hydianischen Handelsstraße und Kreuzung wichtiger Routen."
    },
    {
     "k": "n7",
     "id": "Naboo",
-    "x": 0.718,
-    "y": 0.685,
+    "x": 0.552,
+    "y": 0.819,
     "s": "Republik",
     "i": "Ruhige Welt der Gungans und Menschen, Heimat von Padmé Amidala. Mitglied der Republik, schon einmal besetzt."
    },
    {
     "k": "n8",
     "id": "Eriadu",
-    "x": 0.86,
-    "y": 0.821,
+    "x": 0.435,
+    "y": 0.91,
     "s": "Republik",
     "i": "Handelszentrum der Äußeren Randgebiete. Mächtige Sektorverwaltung unter Gouverneur Tarkin."
    },
    {
     "k": "n9",
     "id": "Christophsis",
-    "x": 0.329,
-    "y": 0.806,
+    "x": 0.64,
+    "y": 0.809,
     "s": "Republik",
     "i": "Kristallstadt-Welt. Schauplatz der Schlacht von Christophsis, die die Republik gegen die Separatisten hielt."
    },
    {
     "k": "n10",
     "id": "Ryloth",
-    "x": 0.95,
-    "y": 0.384,
+    "x": 0.738,
+    "y": 0.907,
     "s": "Republik",
     "i": "Heimat der Twi'lek. Nach der Schlacht von Ryloth von den Separatisten befreit."
    },
    {
     "k": "n11",
     "id": "Kamino",
-    "x": 0.807,
-    "y": 0.94,
+    "x": 0.844,
+    "y": 0.646,
     "s": "Republik",
     "i": "Ozeanwelt in den Unbekannten Regionen. Klonfabriken der Republik. Streng geheim."
    },
    {
     "k": "n12",
     "id": "Rishi",
-    "x": 0.093,
-    "y": 0.558,
+    "x": 0.89,
+    "y": 0.766,
     "s": "Republik",
     "i": "Mond mit Republikanischem Funkposten. Überwachungsstation der Klonarmee."
    },
    {
     "k": "n13",
     "id": "Mon Cala",
-    "x": 0.149,
-    "y": 0.23,
+    "x": 0.938,
+    "y": 0.176,
     "s": "Republik",
     "i": "Heimat der Mon Calamari und Quarren. Nach dem Befreiungskampf Verbündeter der Republik."
    },
    {
     "k": "n14",
     "id": "Kashyyyk",
-    "x": 0.23,
-    "y": 0.426,
+    "x": 0.649,
+    "y": 0.316,
     "s": "Republik",
     "i": "Waldwelt der Wookiees und Sitz von Yoda im Kampf gegen die Separatisten. Wichtiger Verbündeter."
    },
    {
     "k": "n15",
     "id": "Felucia",
-    "x": 0.293,
-    "y": 0.94,
+    "x": 0.75,
+    "y": 0.218,
     "s": "Republik",
     "i": "Dschungelplanet der Machtbegabten Wesen. Republik und Separatisten kämpften hier um die Kontrolle."
    },
    {
     "k": "n16",
     "id": "Bothawui",
-    "x": 0.851,
-    "y": 0.23,
+    "x": 0.739,
+    "y": 0.575,
     "s": "Republik",
     "i": "Heimat der Bothaner und ihres Spionagenetzes. Wichtige Informationsquelle der Republik."
    },
    {
     "k": "n17",
     "id": "Kessel",
-    "x": 0.626,
-    "y": 0.901,
+    "x": 0.878,
+    "y": 0.406,
     "s": "Neutral",
     "i": "Gewürzmine und Gefängnisplanet unter Hutten-Einfluss. Wenig Interesse an der Republik."
    },
    {
     "k": "n18",
     "id": "Tatooine",
-    "x": 0.95,
-    "y": 0.791,
+    "x": 0.687,
+    "y": 0.689,
     "s": "Neutral",
     "i": "Wüstenwelt im Gebiet der Hutten. Keine Republikpräsenz, Sklaverei erlaubt."
    },
    {
     "k": "n19",
     "id": "Nal Hutta",
-    "x": 0.95,
-    "y": 0.532,
+    "x": 0.818,
+    "y": 0.51,
     "s": "Neutral",
     "i": "Hauptwelt der Hutten, Zentrum des organisierten Verbrechens. Neutral im Krieg."
    },
    {
     "k": "n20",
     "id": "Teth",
-    "x": 0.908,
-    "y": 0.661,
+    "x": 0.938,
+    "y": 0.529,
     "s": "Neutral",
     "i": "Hutten-Welt mit Jabbas Zuflucht. Schauplatz der Rettung von Rotta dem Hutten."
    },
    {
     "k": "n21",
     "id": "Florrum",
-    "x": 0.527,
-    "y": 0.06,
+    "x": 0.74,
+    "y": 0.07,
     "s": "Neutral",
     "i": "Piratenbasis von Hondo Ohnaka. Kontrolliert von Piraten, weder Republik noch Separatisten."
    },
    {
     "k": "n22",
     "id": "Ord Mantell",
-    "x": 0.333,
-    "y": 0.66,
+    "x": 0.384,
+    "y": 0.236,
     "s": "Neutral",
     "i": "Handelshafen mit lockerem Gesetz. Zuflucht für Kopfgeldjäger und Schmuggler."
    },
    {
     "k": "n23",
     "id": "Mandalore",
-    "x": 0.637,
-    "y": 0.288,
+    "x": 0.575,
+    "y": 0.235,
     "s": "Neutral",
     "i": "Heimat der Mandalorianer unter Herzogin Satine Kryze. Erklärte Neutralität im Krieg."
    },
    {
     "k": "n24",
     "id": "Ilum",
-    "x": 0.05,
-    "y": 0.365,
+    "x": 0.062,
+    "y": 0.235,
     "s": "Neutral",
     "i": "Eiswelt der Kristallhöhlen, auf der Jedi-Padawane ihre Lichtschwerter bauen."
    },
    {
     "k": "n25",
     "id": "Onderon",
-    "x": 0.052,
-    "y": 0.188,
+    "x": 0.564,
+    "y": 0.376,
     "s": "Neutral",
     "i": "Welt im Chaos. Aufstand gegen König Dendup unter Jedi-Hilfe, stark umkämpft."
    },
    {
     "k": "n26",
     "id": "Dathomir",
-    "x": 0.05,
-    "y": 0.794,
+    "x": 0.544,
+    "y": 0.103,
     "s": "Dunkle Machtpräsenz",
     "i": "Heimat der Nachtschwestern. Starke Verbindung zur Dunklen Seite der Macht."
    },
    {
     "k": "n27",
     "id": "Geonosis",
-    "x": 0.768,
-    "y": 0.807,
+    "x": 0.772,
+    "y": 0.728,
     "s": "KUS",
     "i": "Droidenfabrik-Welt. Hier fiel der erste Schuss der Klonkriege. Von den Separatisten genutzt."
    },
    {
     "k": "n28",
     "id": "Raxus",
-    "x": 0.097,
-    "y": 0.06,
+    "x": 0.822,
+    "y": 0.124,
     "s": "KUS",
     "i": "Hauptstadt der Separatisten und Sitz des Rats der Konföderation Unabhängiger Systeme."
    },
    {
     "k": "n29",
     "id": "Serenno",
-    "x": 0.932,
-    "y": 0.068,
+    "x": 0.637,
+    "y": 0.115,
     "s": "KUS",
     "i": "Heimat von Graf Dooku und der Adelsfamilie. Politisch Teil der Konföderation."
    },
    {
     "k": "n30",
     "id": "Umbara",
-    "x": 0.297,
-    "y": 0.176,
+    "x": 0.632,
+    "y": 0.468,
     "s": "KUS",
     "i": "Dunkle Welt der Umbaraner. Von den Separatisten unterstützt, später Schlachtfeld."
    },
    {
     "k": "n31",
     "id": "Mygeeto",
-    "x": 0.635,
-    "y": 0.06,
+    "x": 0.246,
+    "y": 0.17,
     "s": "KUS",
     "i": "Eisplanet und Sitz des Intergalaktischen Bankenclans. Befindet sich in separatistischer Hand."
    },
    {
     "k": "n32",
     "id": "Cato Neimoidia",
-    "x": 0.124,
-    "y": 0.698,
+    "x": 0.536,
+    "y": 0.518,
     "s": "KUS",
     "i": "Handelsföderationswelt der Neimoidianer mit Brückenstädten. Wichtiger Separatistenknoten."
    },
    {
     "k": "n33",
     "id": "Utapau",
-    "x": 0.05,
-    "y": 0.94,
+    "x": 0.519,
+    "y": 0.95,
     "s": "KUS",
     "i": "Sinkloch-Planet mit separatistischer Befehlszentrale. Versteck von General Grievous."
    },
    {
     "k": "n34",
     "id": "Sullust",
-    "x": 0.716,
-    "y": 0.94,
+    "x": 0.444,
+    "y": 0.769,
     "s": "KUS",
     "i": "Vulkanwelt von SoroSuub. Industrielle Macht, die sich den Separatisten angeschlossen hat."
    },
    {
     "k": "n35",
     "id": "Mustafar",
-    "x": 0.446,
-    "y": 0.94,
+    "x": 0.349,
+    "y": 0.95,
     "s": "KUS",
     "i": "Vulkanplanet am Rand. Sitz des Rats der Separatisten, mit Bergbau und Schmelzanlagen."
    },
    {
     "k": "n36",
     "id": "Muunilinst",
-    "x": 0.5,
-    "y": 0.797,
+    "x": 0.292,
+    "y": 0.05,
     "s": "KUS",
     "i": "Heimat der Muun und des Bankenclans. Finanzzentrum der Separatisten."
    },
    {
     "k": "n37",
     "id": "Skako",
-    "x": 0.23,
-    "y": 0.574,
+    "x": 0.354,
+    "y": 0.505,
     "s": "KUS",
     "i": "Heimatwelt der Techno-Union und Skakoaner. Hochentwickelte Industrie, Verbündeter der Separatisten."
    },
    {
     "k": "n38",
     "id": "Scipio",
-    "x": 0.95,
-    "y": 0.237,
+    "x": 0.376,
+    "y": 0.094,
     "s": "KUS",
     "i": "Hauptwelt des Bankenclans. Finanzielle Basis der Separatisten."
    },
    {
     "k": "n39",
     "id": "Hypori",
-    "x": 0.946,
-    "y": 0.94,
+    "x": 0.818,
+    "y": 0.849,
     "s": "KUS",
     "i": "Droidenwelt der Separatisten. Schauplatz der Rettung Jedi-Meister Kolar durch Grievous."
    }
@@ -326,195 +326,211 @@
   "edges": [
    [
     "n0",
-    "n1"
-   ],
-   [
-    "n0",
-    "n2"
+    "n22"
    ],
    [
     "n0",
     "n3"
    ],
    [
-    "n0",
-    "n4"
+    "n1",
+    "n3"
+   ],
+   [
+    "n1",
+    "n32"
    ],
    [
     "n1",
     "n5"
    ],
    [
-    "n1",
-    "n6"
+    "n10",
+    "n39"
    ],
    [
-    "n1",
-    "n7"
+    "n10",
+    "n9"
    ],
    [
-    "n1",
-    "n17"
+    "n11",
+    "n12"
    ],
    [
-    "n1",
-    "n18"
-   ],
-   [
-    "n18",
-    "n19"
-   ],
-   [
-    "n19",
+    "n11",
     "n20"
    ],
    [
-    "n19",
-    "n10"
-   ],
-   [
-    "n18",
-    "n8"
-   ],
-   [
-    "n8",
+    "n11",
     "n27"
    ],
    [
-    "n27",
-    "n11"
+    "n12",
+    "n39"
+   ],
+   [
+    "n13",
+    "n17"
+   ],
+   [
+    "n13",
+    "n28"
+   ],
+   [
+    "n14",
+    "n23"
+   ],
+   [
+    "n14",
+    "n25"
+   ],
+   [
+    "n14",
+    "n30"
+   ],
+   [
+    "n15",
+    "n21"
+   ],
+   [
+    "n15",
+    "n28"
+   ],
+   [
+    "n16",
+    "n18"
+   ],
+   [
+    "n16",
+    "n19"
+   ],
+   [
+    "n17",
+    "n19"
+   ],
+   [
+    "n17",
+    "n20"
+   ],
+   [
+    "n18",
+    "n27"
+   ],
+   [
+    "n18",
+    "n9"
+   ],
+   [
+    "n2",
+    "n22"
+   ],
+   [
+    "n2",
+    "n3"
+   ],
+   [
+    "n2",
+    "n37"
+   ],
+   [
+    "n21",
+    "n28"
+   ],
+   [
+    "n21",
+    "n29"
+   ],
+   [
+    "n22",
+    "n38"
+   ],
+   [
+    "n23",
+    "n25"
+   ],
+   [
+    "n23",
+    "n26"
+   ],
+   [
+    "n23",
+    "n29"
+   ],
+   [
+    "n24",
+    "n31"
+   ],
+   [
+    "n25",
+    "n3"
+   ],
+   [
+    "n25",
+    "n30"
+   ],
+   [
+    "n26",
+    "n29"
    ],
    [
     "n27",
     "n39"
    ],
    [
-    "n7",
-    "n5"
-   ],
-   [
-    "n7",
-    "n34"
-   ],
-   [
-    "n34",
-    "n11"
-   ],
-   [
-    "n4",
-    "n23"
-   ],
-   [
-    "n4",
-    "n16"
-   ],
-   [
-    "n16",
-    "n29"
-   ],
-   [
-    "n16",
-    "n38"
-   ],
-   [
     "n3",
-    "n21"
-   ],
-   [
-    "n3",
-    "n23"
-   ],
-   [
-    "n23",
-    "n31"
-   ],
-   [
-    "n2",
-    "n14"
-   ],
-   [
-    "n14",
-    "n22"
-   ],
-   [
-    "n22",
-    "n6"
-   ],
-   [
-    "n22",
-    "n36"
-   ],
-   [
-    "n36",
-    "n5"
-   ],
-   [
-    "n2",
-    "n30"
-   ],
-   [
-    "n30",
-    "n13"
-   ],
-   [
-    "n13",
-    "n25"
-   ],
-   [
-    "n25",
-    "n28"
-   ],
-   [
-    "n13",
-    "n24"
-   ],
-   [
-    "n24",
-    "n14"
-   ],
-   [
-    "n14",
-    "n37"
-   ],
-   [
-    "n37",
-    "n12"
-   ],
-   [
-    "n12",
     "n32"
    ],
    [
-    "n32",
-    "n9"
+    "n31",
+    "n36"
    ],
    [
-    "n32",
-    "n33"
+    "n31",
+    "n4"
    ],
    [
     "n33",
-    "n26"
+    "n7"
    ],
    [
-    "n9",
-    "n15"
+    "n33",
+    "n8"
    ],
    [
-    "n15",
+    "n34",
     "n35"
+   ],
+   [
+    "n34",
+    "n5"
+   ],
+   [
+    "n34",
+    "n8"
    ],
    [
     "n35",
-    "n34"
-   ],
-   [
-    "n6",
-    "n9"
+    "n8"
    ],
    [
     "n36",
-    "n35"
+    "n38"
+   ],
+   [
+    "n37",
+    "n5"
+   ],
+   [
+    "n37",
+    "n6"
+   ],
+   [
+    "n4",
+    "n6"
+   ],
+   [
+    "n7",
+    "n9"
    ]
   ],
   "rev": 1

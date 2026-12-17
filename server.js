@@ -291,7 +291,9 @@ function normalizeDb() {
   });
   { // unveränderte alte Beispielkarte durch die Klonkriege-Karte ersetzen
     const OLD = ['Kel Varos', 'Corvane', 'Halden Reach', 'Tarsis Minor', 'Umbra Gate', 'Myrrh', 'Ossuary', 'Dren Station', 'Vell', 'Cinder'];
-    if (db.map.nodes.length === OLD.length && db.map.nodes.every(function (n, i) { return n.id === OLD[i]; })) {
+    const mapSig = crypto.createHash('sha1').update(JSON.stringify(db.map.nodes.map(function (n) { return [n.id, n.x, n.y]; }))).digest('hex').slice(0, 16);
+    const OLD_SIGS = ['1f28f058eb58e5ac']; // frühere Standardkarte (Klonkriege v79), nur wenn unverändert
+    if ((db.map.nodes.length === OLD.length && db.map.nodes.every(function (n, i) { return n.id === OLD[i]; })) || OLD_SIGS.indexOf(mapSig) >= 0) {
       try { const sd = JSON.parse(fs.readFileSync(path.join(__dirname, 'seed.json'), 'utf8')); if (sd.map && Array.isArray(sd.map.nodes)) {
         const sn = stateNames(); // Status-Namen können umbenannt sein
         db.map.nodes = sd.map.nodes.map(function (n) { return Object.assign({}, n, { s: sn.indexOf(n.s) >= 0 ? n.s : (sn.indexOf('Neutral') >= 0 ? 'Neutral' : sn[0]) }); });
