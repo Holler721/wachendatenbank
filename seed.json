@@ -300,11 +300,11 @@
    },
    {
     "k": "n37",
-    "id": "Skako",
+    "id": "Skako Minor",
     "x": 0.354,
     "y": 0.505,
     "s": "KUS",
-    "i": "Heimatwelt der Techno-Union und Skakoaner. Hochentwickelte Industrie, Verbündeter der Separatisten."
+    "i": "Gasplanet mit der Stadt Purkoll. Heimat von Wat Tambor und Sitz der Techno-Union, auf Seiten der Separatisten."
    },
    {
     "k": "n38",
@@ -320,7 +320,7 @@
     "x": 0.818,
     "y": 0.849,
     "s": "KUS",
-    "i": "Droidenwelt der Separatisten. Schauplatz der Rettung Jedi-Meister Kolar durch Grievous."
+    "i": "Droidenfabrik-Welt der Separatisten. Schauplatz der Schlacht von Hypori."
    }
   ],
   "edges": [
