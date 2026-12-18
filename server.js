@@ -634,12 +634,23 @@ function forumHtml(kind, v) {
   const spoiler = '<woltlab-spoiler data-label="Grund / Sonstiges">\n<p class="text-center">\n' + grund + '\n</p>\n</woltlab-spoiler>\n';
   const who = hx(v.rank) + ' ' + hx(v.name);
   if (kind === 'join') return banner + '<p class="text-center">\n    <span style="color:hsl(120,75%,60%);">[+] </span><span style="color:rgb(153,77,230);">Jedi</span><span style="color:rgb(196,196,196);"> </span><span style="color:rgb(153,77,230);">' + who + ' </span><span style="color:rgb(196,196,196);">wird durch ' + hx(v.actor) + ' in den Orden der Schatten Aufgenommen und Eingewiesen.</span>\n</p>\n' + spoiler;
+  if (kind === 'promo') {
+    const gp = hx(v.reason || 'Kein Grund angegeben.').replace(/\r?\n/g, '<br>');
+    const sp = '<woltlab-spoiler data-label="Begründung / Sonstiges">\n<p class="text-center">\n' + gp + '\n</p>\n</woltlab-spoiler>\n';
+    const step = v.from && v.to ? ' von ' + hx(v.from) + ' zum ' + hx(v.to) : (v.to ? ' zum ' + hx(v.to) : '');
+    return banner + '<p class="text-center">\n    <span style="color:hsl(120,75%,60%);">[+] </span><span style="color:rgb(153,77,230);">Jedi</span><span style="color:rgb(196,196,196);"> </span><span style="color:rgb(153,77,230);">' + who + ' </span><span style="color:rgb(196,196,196);">wird durch ' + hx(v.actor) + step + ' befördert.</span>\n    <br>\n    &nbsp;\n</p>\n' + sp + '<p>\n    &nbsp;\n</p>\n';
+  }
+  if (kind === 'warn') {
+    const gw = hx(v.reason || 'Kein Grund angegeben.').replace(/\r?\n/g, '<br>');
+    const sw = '<woltlab-spoiler data-label="Grund / Sonstiges">\n<p class="text-center">\n' + gw + '\n</p>\n</woltlab-spoiler>\n';
+    return banner + '<p class="text-center">\n    <span style="color:hsl(45,90%,55%);">[!] </span><span style="color:rgb(153,77,230);">Jedi</span><span style="color:rgb(196,196,196);"> </span><span style="color:rgb(153,77,230);">' + who + ' </span><span style="color:rgb(196,196,196);">erhält durch ' + hx(v.actor) + ' eine Verwarnung.</span>\n    <br>\n    &nbsp;\n</p>\n' + sw + '<p>\n    &nbsp;\n</p>\n';
+  }
   if (kind === 'leave') return banner + '<p class="text-center">\n    <span style="color:rgb(230,77,77);">[-]</span> <span style="color:rgb(153,77,230);">Jedi</span> <span style="color:rgb(153,77,230);">' + who + ' </span>wird dem Orden der Schatten Verwiesen und verliert all sein Wissen an diese.<br>\n    &nbsp;\n</p>\n' + spoiler + '<p>\n    &nbsp;\n</p>\n';
   return "<p>\n    [legend='','#CFA63D']\n</p>\n<p class=\"text-center\">\n    <br>\n    <img src=\"" + FORUM_IMG + "\" alt=\"6ogxbYn.png\" width=\"1200\" height=\"588\">\n</p>\n<p>\n    &nbsp;\n</p>\n<p class=\"text-center\">\n    <span style=\"color:hsl(120,75%,60%);\">[+]</span> <span style=\"color:hsl(270,75%,60%);\">Jedi</span> " + who + ' hat die ' + hx(v.ti) + " - Fortbildung absolviert!\n</p>\n<p class=\"text-center\">\n    &nbsp;\n</p>\n<p>\n    &nbsp;\n</p>\n<p>\n    [/legend]\n</p>\n<p>\n    &nbsp;\n</p>\n";
 }
 function forumQueue(kind, v, actor) { // legt einen Forenbeitrag zum Posten bereit
-  const labels = { join: 'Aufnahme', leave: 'Rauswurf', exam: 'Fortbildung' };
-  const o = { id: crypto.randomBytes(6).toString('hex'), kind: kind, ts: Date.now(), status: 'offen', ti: labels[kind] + ': ' + v.rank + ' ' + v.name + (kind === 'exam' ? ' – ' + v.ti : ''), by: actor ? dispName(actor) : '', html: forumHtml(kind, Object.assign({ actor: actor ? dispName(actor) : '' }, v)) };
+  const labels = { join: 'Aufnahme', leave: 'Rauswurf', exam: 'Fortbildung', promo: 'Beförderung', warn: 'Verwarnung' };
+  const o = { id: crypto.randomBytes(6).toString('hex'), kind: kind, ts: Date.now(), status: 'offen', ti: labels[kind] + ': ' + v.rank + ' ' + v.name + (kind === 'exam' ? ' – ' + v.ti : (kind === 'promo' && v.to ? ' – ' + v.to : '')), by: actor ? dispName(actor) : '', html: forumHtml(kind, Object.assign({ actor: actor ? dispName(actor) : '' }, v)) };
   db.forum.posts.push(o);
   while (db.forum.posts.length > 300) db.forum.posts.shift();
   return o;
@@ -1614,6 +1625,11 @@ async function api(req, res, url) {
         arr.push(o); logAct(gu, 'Wachen Register: ' + one + ' angehängt', dispName(tu) + ' · ' + nm(o));
         let fpost = null;
         if (col === 'exams') fpost = forumQueue('exam', { rank: tu.groupLabel || (db.roles[tu.role] || {}).label || tu.role, name: dispName(tu), ti: o.ti }, gu);
+        else if (o.kind === 'Beförderung' || o.kind === 'Verwarnung') {
+          const rk = tu.groupLabel || (db.roles[tu.role] || {}).label || tu.role;
+          const why = [o.ti, o.note].filter(Boolean).join('\n');
+          fpost = forumQueue(o.kind === 'Beförderung' ? 'promo' : 'warn', { rank: rk, name: dispName(tu), from: o.from, to: o.to, reason: why }, gu);
+        }
         bump();
         return send(res, 200, { ok: true, id: o.id, forum: fpost && canForum(gu) ? { id: fpost.id, ti: fpost.ti, html: fpost.html, thread: FORUM_THREAD } : undefined });
       }
