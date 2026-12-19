@@ -767,7 +767,12 @@ function renderNode(){
   }
   if(!n){el.innerHTML='<h2>Kein System gewählt</h2><p class="muted" style="margin:0">Klicke auf einen Punkt der Karte. Verbindungen des Systems leuchten auf.</p>';return}
   var links=m.edges.filter(function(e){return e[0]===n.k||e[1]===n.k}).map(function(e){var o=nodeByKey(e[0]===n.k?e[1]:e[0]);return o?esc(o.id):''}).filter(Boolean);
-  el.innerHTML='<div class="ph"><h2 style="overflow-wrap:anywhere">'+esc(n.id)+'</h2><span class="chip '+(stChip(n.s)||'amber')+'">'+esc(n.s)+'</span></div><p style="margin:0;color:#e0e0e0;overflow-wrap:anywhere">'+esc(n.i)+'</p><dl class="kv"><dt>Routen</dt><dd>'+(links.join(', ')||'keine')+'</dd></dl>'+nodeActs(n);
+  el.innerHTML='<div class="ph"><h2 style="overflow-wrap:anywhere">'+esc(n.id)+'</h2><span class="chip '+(stChip(n.s)||'amber')+'">'+esc(n.s)+'</span></div><p style="margin:0;color:#e0e0e0;overflow-wrap:anywhere">'+esc(n.i)+'</p><dl class="kv"><dt>Routen</dt><dd>'+(links.join(', ')||'keine')+'</dd></dl>'+nodePersons(n)+nodeActs(n);
+}
+function nodePersons(n){
+  var lc=String(n.id).toLowerCase(),L=S.persons.filter(function(p){return String(p.l||'').toLowerCase()===lc});
+  if(!L.length)return '';
+  return '<div><h4 style="margin:6px 0">PERSONEN VOR ORT ('+L.length+')</h4><div style="display:flex;flex-wrap:wrap;gap:6px">'+L.slice(0,20).map(function(p){return '<a class="chip xl" href="#" data-xl="person|'+esc(p.id)+'">'+esc(p.n)+'</a>'}).join('')+(L.length>20?'<span class="muted" style="font-size:12px">… und '+(L.length-20)+' weitere</span>':'')+'</div></div>';
 }
 $('#nodeInfo').addEventListener('click',function(e){
   var b=e.target.closest('[data-act]');if(!b)return;var a=b.dataset.act,n=S.selN?nodeByKey(S.selN):null;if(!n)return;
@@ -1253,6 +1258,12 @@ function gForm(g,e,kind){
    '<div class="field"><label>BEMERKUNG / ERGEBNIS</label><textarea data-gf="note" rows="3" maxlength="1000">'+esc(e?e.note||'':'')+'</textarea></div>'+
    '<div style="display:flex;gap:8px"><button class="btn sm" type="submit">Speichern</button><button class="btn sm ghost" type="button" data-gact="cancel">Abbrechen</button></div></form>';
 }
+function gProg(g){
+  var req=G.data.exams||[];if(!req.length)return '';
+  var have={};g.exams.forEach(function(e){if(e.ex)have[e.ex]=1;have['t:'+String(e.ti).toLowerCase()]=1});
+  var done=req.filter(function(x){return have[x.id]||have['t:'+String(x.ti).toLowerCase()]}),miss=req.filter(function(x){return done.indexOf(x)<0}),pc=Math.round(done.length/req.length*100);
+  return '<div style="margin:8px 0 2px" title="'+(miss.length?'Fehlt noch: '+esc(miss.map(function(x){return x.ti}).join(', ')):'Alle Prüfungen abgelegt')+'"><div style="display:flex;justify-content:space-between;font-size:12px"><span class="muted">Prüfungen</span><b>'+done.length+' von '+req.length+'</b></div><div class="bar" style="height:6px"><i style="width:'+pc+'%"></i></div></div>';
+}
 function gCard(g){
   var ex=g.exams.slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date))});
   var ev=g.events.slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date))});
@@ -1271,7 +1282,7 @@ function gCard(g){
   var fx=G.form&&G.form.k===g.key&&G.form.col==='exams'?gForm(g,G.form.e?g.exams.filter(function(x){return x.id===G.form.e})[0]:null,'exams'):'';
   var fv=G.form&&G.form.k===g.key&&G.form.col==='events'?gForm(g,G.form.e?g.events.filter(function(x){return x.id===G.form.e})[0]:null,'events'):'';
   var nProm=g.events.filter(function(e){return e.kind==='Beförderung'}).length,nWarn=g.events.filter(function(e){return e.kind==='Verwarnung'||e.kind==='Suspendierung'}).length;
-  return '<details class="fl" data-gk="'+esc(g.key)+'"'+(G.open[g.key]?' open':'')+' style="padding:0"><summary style="padding:12px 14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;cursor:pointer"><span><b>'+esc(g.display)+'</b> <span class="muted" style="font-size:12px">· Wächter ID '+esc(g.sid)+'</span></span><span>'+chips+'<span class="chip">'+g.exams.length+' Prüfung'+(g.exams.length===1?'':'en')+'</span></span></summary>'+
+  return '<details class="fl" data-gk="'+esc(g.key)+'"'+(G.open[g.key]?' open':'')+' style="padding:0"><summary style="padding:12px 14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;cursor:pointer"><span><b>'+esc(g.display)+'</b> <span class="muted" style="font-size:12px">· Wächter ID '+esc(g.sid)+'</span></span><span>'+chips+'<span class="chip">'+g.exams.length+' Prüfung'+(g.exams.length===1?'':'en')+'</span></span></summary><div style="padding:0 14px">'+gProg(g)+'</div>'+
    '<div style="padding:0 14px 14px;border-top:1px solid var(--line)">'+
    '<div class="muted" style="font-size:12px;margin:10px 0">Konto angelegt: '+(g.created?esc(fDate(g.created)):'unbekannt')+(g.expires?' · läuft ab: '+esc(fDate(g.expires)):'')+'<br><span class="'+(sn.cls==='red'?'rd':'')+'" style="'+(sn.cls==='red'?'color:#ff6b81':sn.cls==='amber'?'color:#e0b050':'')+'">'+esc(sn.txt)+'</span></div>'+
    '<label class="prchk" style="display:block;margin:6px 0"><input type="checkbox" data-gtrainer="'+esc(g.key)+'"'+(g.trainer?' checked':'')+'> Ausbilder: darf Prüfungen abnehmen</label>'+
@@ -1471,10 +1482,10 @@ $('#rcBody').addEventListener('change',function(e){var c=e.target.closest('[data
 $('#rcBody').addEventListener('click',function(e){var b=e.target.closest('[data-rcact]');if(!b)return;var id=b.dataset.id,x=RC.list.filter(function(y){return y.id===id})[0];if(!x)return;
   if(b.dataset.rcact==='note'){var n=prompt('Anmerkung zum Vorschlag:',x.note||'');if(n===null)return;api('PATCH','/api/recruits/'+id,{note:n}).then(function(){toast('Anmerkung gespeichert.','cyan');loadRc()}).catch(apiErr)}
   else if(b.dataset.rcact==='del'){if(!confirm('Diesen Vorschlag löschen?'))return;api('DELETE','/api/recruits/'+id).then(function(){toast('Gelöscht.','red');loadRc()}).catch(apiErr)}});
-var FP_K={join:'cyan',leave:'red',exam:'amber'};
+var FP_K={join:'cyan',leave:'red',exam:'amber',promo:'cyan',warn:'red'},FP_L={join:'AUFNAHME',leave:'RAUSWURF',exam:'FORTBILDUNG',promo:'BEFÖRDERUNG',warn:'VERWARNUNG'};
 function renderFP(){
   var el=$('#fBody');if(!el)return;
-  el.innerHTML=FP.list.length?FP.list.map(function(x){return '<div class="fl" style="padding:10px 12px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><span><span class="chip '+(FP_K[x.kind]||'')+'">'+esc(x.kind==='join'?'AUFNAHME':x.kind==='leave'?'RAUSWURF':'FORTBILDUNG')+'</span> <b>'+esc(x.ti)+'</b></span><span><span class="chip '+(x.status==='gepostet'?'cyan':'amber')+'">'+esc(x.status==='gepostet'?'gepostet':'offen')+'</span> <span class="muted" style="font-size:12px">'+esc(fDate(x.ts))+' · '+esc(x.by)+'</span></span></div>'+
+  el.innerHTML=FP.list.length?FP.list.map(function(x){return '<div class="fl" style="padding:10px 12px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><span><span class="chip '+(FP_K[x.kind]||'')+'">'+esc(FP_L[x.kind]||'BEITRAG')+'</span> <b>'+esc(x.ti)+'</b></span><span><span class="chip '+(x.status==='gepostet'?'cyan':'amber')+'">'+esc(x.status==='gepostet'?'gepostet':x.status==='bearbeitung'?'in Arbeit':'offen')+'</span> <span class="muted" style="font-size:12px">'+esc(fDate(x.ts))+' · '+esc(x.by)+'</span></span></div>'+
    (FP.open[x.id]?'<textarea readonly rows="10" style="width:100%;margin-top:8px;font-family:var(--mono);font-size:12px" data-fpsrc="'+esc(x.id)+'">'+esc(x.html)+'</textarea>':'')+
    (x.url?'<div style="margin-top:8px"><a class="btn sm" style="display:inline-flex;align-items:center;text-decoration:none" href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">Zum Forenbeitrag</a></div>':'')+
    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sm" data-fpact="copy" data-id="'+esc(x.id)+'">Quelltext kopieren</button><button class="btn sm ghost" data-fpact="show" data-id="'+esc(x.id)+'">'+(FP.open[x.id]?'Quelltext ausblenden':'Quelltext anzeigen')+'</button>'+
@@ -1485,7 +1496,7 @@ function loadFP(){var fpn=$('#fPanel');if(fpn)fpn.hidden=!(H.user&&H.user.fx);if
 $('#fBody').addEventListener('click',function(e){
   var b=e.target.closest('[data-fpact]');if(!b)return;var id=b.dataset.id,a=b.dataset.fpact,x=FP.list.filter(function(y){return y.id===id})[0];if(!x)return;
   if(a==='show'){FP.open[id]=!FP.open[id];renderFP()}
-  else if(a==='copy'){var done=function(){toast('Quelltext kopiert. Im Forum im Quellcode-Modus einfügen.','cyan')};
+  else if(a==='copy'){var done=function(){toast('Quelltext kopiert. Im Forum im Quellcode-Modus einfügen.','cyan');if(x.status!=='gepostet'&&x.status!=='bearbeitung')api('PATCH','/api/forum/'+id,{status:'bearbeitung'}).then(loadFP).catch(function(){})};
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(x.html).then(done).catch(function(){FP.open[id]=true;renderFP();toast('Kopieren nicht erlaubt: Text unten markieren und mit Strg C kopieren.','amber')});
     else{FP.open[id]=true;renderFP();toast('Text unten markieren und mit Strg C kopieren.','amber')}}
   else if(a==='done'){var u=prompt('Link zum Forenbeitrag (optional):','');if(u===null)return;api('PATCH','/api/forum/'+id,{status:'gepostet',url:u}).then(function(){toast('Als gepostet markiert.','cyan');loadFP()}).catch(apiErr)}
@@ -2094,7 +2105,7 @@ function renderToday(){
   var on=!!(S.hosted&&H.user&&!H.user.ris);pan.hidden=!on;if(!on)return;
   var tasks=(TK.mine||[]).filter(function(t){return t.st==='open'}),late=tasks.filter(function(t){return t.due&&t.due<=Date.now()}).length,
       rc=RC.review?(RC.list||[]).filter(function(x){return x.st==='offen'}).length:0,
-      fp=H.user.fx?(FP.list||[]).filter(function(x){return x.status==='offen'}).length:0,
+      fp=H.user.fx?(FP.list||[]).filter(function(x){return x.status!=='gepostet'}).length:0,
       op=ops.filter(function(o){return o.p<100}).length;
   var t=[['aufgaben','Offene Aufgaben',tasks.length,late?late+' überfällig':'',late>0],['ops','Laufende Operationen',op,'',false]];
   if(H.user.rc&&RC.review)t.push(['rekrut','Neue Vorschläge',rc,'warten auf Prüfung',rc>0]);

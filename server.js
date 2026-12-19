@@ -1673,9 +1673,9 @@ async function api(req, res, url) {
     if (!fp) return send(res, 404, { error: 'Beitrag nicht gefunden.' });
     if (method === 'PATCH') {
       const b = await readBody(req);
-      fp.status = b.status === 'gepostet' ? 'gepostet' : 'offen';
+      fp.status = b.status === 'gepostet' ? 'gepostet' : (b.status === 'bearbeitung' ? 'bearbeitung' : 'offen');
       fp.url = /^https?:\/\//.test(String(b.url || '')) ? String(b.url).slice(0, 500) : (fp.status === 'gepostet' ? (fp.url || '') : '');
-      logAct(fu, 'Forenbeitrag ' + (fp.status === 'gepostet' ? 'als gepostet markiert' : 'wieder geöffnet'), fp.ti); bump();
+      logAct(fu, 'Forenbeitrag ' + (fp.status === 'gepostet' ? 'als gepostet markiert' : fp.status === 'bearbeitung' ? 'in Arbeit gesetzt' : 'wieder geöffnet'), fp.ti); bump();
       return send(res, 200, { ok: true });
     }
     if (method === 'DELETE') { db.forum.posts = db.forum.posts.filter(function (x) { return x !== fp; }); logAct(fu, 'Forenbeitrag verworfen', fp.ti); const undo = trashPut(fu, 'Forenbeitrag „' + fp.ti + '“', function () { db.forum.posts.push(fp); db.forum.posts.sort(function (a, b) { return a.ts - b.ts; }); }); bump(); return send(res, 200, { ok: true, undo: undo }); }

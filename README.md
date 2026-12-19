@@ -232,3 +232,4 @@ Nach dem Löschen von Personen, Berichten, Akten, Wachen-Register-Einträgen, Re
 - Dashboard: Bereich „Heute“ mit offenen Aufgaben, Operationen, neuen Vorschlägen und offenen Forenbeiträgen (je nach Recht) sowie „Zuletzt angesehen“. An den Reitern stehen Zähler.
 - „+ Neu“ oben (Taste `N`) legt Person, Bericht, Aufgabe oder Vorschlag an. `?` zeigt alle Kürzel, `G` dann `H` springt zum Dashboard.
 - Konten: Filter-Chips (Gesperrt, Ermittler, …); auf schmalen Bildschirmen wird jede Zeile zur Karte.
+- Wachen Register: Fortschrittsbalken „Prüfungen x von y“ pro Konto (y = Prüfungen im Archiv). Forenbeiträge werden beim Kopieren auf „in Arbeit“ gesetzt. Auf der Karte zeigt das System-Panel „Personen vor Ort“ (Ort der Person = Systemname).

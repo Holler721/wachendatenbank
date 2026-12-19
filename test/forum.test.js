@@ -21,6 +21,15 @@ test('Forenbeiträge und Vorlagen', async function (t) {
     assert.ok(!(await ed('POST', u, { kind: 'Lob', ti: 'Top' })).j.forum);
   });
 
+  await t.test('Status „in Arbeit“', async function () {
+    const l = (await ed('GET', '/api/forum')).j.list;
+    const id = l[0].id;
+    assert.strictEqual((await ed('PATCH', '/api/forum/' + id, { status: 'bearbeitung' })).s, 200);
+    assert.strictEqual((await ed('GET', '/api/forum')).j.list.filter(function (x) { return x.id === id; })[0].status, 'bearbeitung');
+    assert.strictEqual((await ed('PATCH', '/api/forum/' + id, { status: 'unsinn' })).s, 200);
+    assert.strictEqual((await ed('GET', '/api/forum')).j.list.filter(function (x) { return x.id === id; })[0].status, 'offen');
+  });
+
   await t.test('Nur Ausbilder sehen Beiträge', async function () {
     assert.strictEqual((await o('GET', '/api/forum')).s, 403);
     assert.strictEqual((await ed('GET', '/api/forum')).s, 200);
