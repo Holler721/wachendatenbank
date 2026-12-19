@@ -217,7 +217,7 @@ Die Karte zeigt 40 aus den Klonkriegen bekannte Systeme (Republik, KUS, Neutral,
 ## Entwicklung und Tests
 
 - `npm test` startet für jeden Test einen eigenen Server mit leerer Datenbank (`test/helpers.js`) und prüft Forenbeiträge, Vorlagen und „Rückgängig“.
-- Aufbau: `server.js` (Server und API), `lib/forum.js` (Forum-Vorlagen und Platzhalter), `public/index.html` (Seite), `public/style.css` und `public/app.js` (Oberfläche, werden unter `/assets/` ausgeliefert).
+- Aufbau: `server.js` (Start, Hilfsfunktionen, Anmeldung, Datenhaltung), `routes/*.js` (Routen nach Bereich: `content` Personen/Berichte/Operationen/Einstellungen, `users`, `guards` mit Forum und Rekrutierung, `ris`, `invarch`, `search`, `tasks`), `lib/forum.js` (Forum-Vorlagen und Platzhalter), `public/index.html` (Seite), `public/style.css` und `public/app.js` (Oberfläche, werden unter `/assets/` ausgeliefert).
 
 ## Forum-Vorlagen bearbeiten
 
