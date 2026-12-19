@@ -638,6 +638,7 @@ function trashPut(actor, label, restore) { // restore() stellt wieder her und li
 
 /* ---------- Forenbeiträge (WoltLab-HTML) bei Aufnahme, Rauswurf und Fortbildung ---------- */
 const forumLib = require('./lib/forum');
+const FORUM_IMG_ORIGIN = (function () { try { return new URL(forumLib.FORUM_IMG).origin; } catch (e) { return ''; } })();
 const FORUM_THREAD = forumLib.FORUM_THREAD, FORUM_IMG = forumLib.FORUM_IMG, hx = forumLib.hx;
 function forumHtml(kind, v) { return forumLib.render(kind, v, db.forum.tpl); }
 function forumQueue(kind, v, actor) { // legt einen Forenbeitrag zum Posten bereit
@@ -675,7 +676,7 @@ function headers(res) {
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('Content-Security-Policy',
     "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
-    "font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    "font-src https://fonts.gstatic.com; img-src 'self' data: " + FORUM_IMG_ORIGIN + "; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
 }
 function send(res, status, obj) {
   const body = JSON.stringify(obj);

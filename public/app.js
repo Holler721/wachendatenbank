@@ -1920,7 +1920,10 @@ $('#ftBody').addEventListener('click',function(e){
   var box=b.closest('[data-k]'),kind=box.dataset.k,ta=box.querySelector('textarea'),act=b.dataset.fa;
   b.disabled=true;
   var rq;
-  if(act==='prev')rq=api('POST','/api/forum-tpl/'+kind+'/preview',{tpl:ta.value}).then(function(r){var p=box.querySelector('.ftprev');p.hidden=false;p.innerHTML='<iframe sandbox style="width:100%;height:260px;border:0;background:#1b1b24"></iframe>';p.firstChild.srcdoc='<body style="color:#c4c4c4;font:14px sans-serif">'+r.html.replace(/<woltlab-spoiler[^>]*data-label="([^"]*)"[^>]*>/g,'<div><b>▸ $1</b>').replace(/<\/woltlab-spoiler>/g,'</div>')});
+  if(act==='prev')rq=api('POST','/api/forum-tpl/'+kind+'/preview',{tpl:ta.value}).then(function(r){var p=box.querySelector('.ftprev');p.hidden=false;p.innerHTML='<iframe sandbox style="width:100%;height:340px;border:0;background:#2b2b2b;border-radius:6px"></iframe>';
+    var h=r.html.replace(/<woltlab-spoiler[^>]*data-label="([^"]*)"[^>]*>/g,'<details class="sp" open><summary>$1</summary>').replace(/<\/woltlab-spoiler>/g,'</details>');
+    var leg=/\[legend=[^\]]*\]/.test(h);h=h.replace(/<p>\s*\[legend=[^\]]*\]\s*<\/p>/g,'').replace(/<p>\s*\[\/legend\]\s*<\/p>/g,'');
+    p.firstChild.srcdoc='<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#2b2b2b;color:#c4c4c4;font:14px/1.5 Roboto,Arial,sans-serif}body{padding:14px}.box{'+(leg?'border:1px solid #CFA63D;padding:18px;':'')+'}.text-center{text-align:center}p{margin:0 0 6px}img{max-width:100%;height:auto}a{color:#8ab4f8}.sp{max-width:640px;margin:8px auto;border:1px solid #444;border-radius:4px;background:#333;text-align:left}.sp summary{cursor:pointer;padding:6px 10px;font-weight:600}.sp p{padding:4px 10px 8px}</style><div class="box">'+h+'</div>'});
   else if(act==='reset')rq=api('PUT','/api/forum-tpl/'+kind,{tpl:''}).then(function(){toast('Vorlage zurückgesetzt.','cyan');renderFtpl(true)});
   else rq=api('PUT','/api/forum-tpl/'+kind,{tpl:ta.value}).then(function(){toast('Vorlage gespeichert.','cyan');renderFtpl(true)});
   rq.catch(apiErr).then(function(){b.disabled=false});
