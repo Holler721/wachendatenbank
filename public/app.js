@@ -1366,8 +1366,17 @@ function setBlk(root,id,html,sig){
   if(ex)ex.remove();
   var d=document.createElement('div');d.className='blk';d.dataset.blk=id;d.dataset.sig=sig;d.innerHTML=html;root.appendChild(d);
 }
-function blkHtml(kind,id,name,hn,canHist){
-  var bl=backlinks(kind,id,name),h='';
+function timelineHtml(p){
+  var ev=[];if(p.ts)ev.push({t:p.ts,l:'Akte angelegt'});
+  (p.files||[]).forEach(function(f){if(f.ts)ev.push({t:f.ts,l:'Eintrag: '+f.title+(f.byName?' ('+f.byName+')':'')})});
+  if(p.edited&&typeof p.edited==='number')ev.push({t:p.edited,l:'Akte geändert'});
+  if(ev.length<2)return '';
+  ev.sort(function(x,y){return y.t-x.t});
+  return '<details style="margin-bottom:8px"><summary style="cursor:pointer;font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--mute)">ZEITLEISTE ('+ev.length+')</summary><ol style="list-style:none;margin:8px 0 0;padding:0 0 0 10px;border-left:1px solid var(--line2);display:grid;gap:8px">'+
+    ev.slice(0,30).map(function(x){return '<li style="font-size:12px"><span class="mono dim" style="color:var(--dim)">'+new Date(x.t).toLocaleDateString('de-DE')+'</span><br>'+esc(x.l)+'</li>'}).join('')+'</ol></details>';
+}
+function blkHtml(kind,id,name,hn,canHist,p){
+  var bl=backlinks(kind,id,name),h=p?timelineHtml(p):'';
   if(bl.length)h+='<h4>ERWÄHNT IN</h4><div style="display:flex;flex-wrap:wrap;gap:6px">'+bl.map(function(x){return '<a class="chip xl" href="#" data-xl="'+esc(x.k+'|'+x.id)+'">'+esc(x.t)+'</a>'}).join('')+'</div>';
   if(canHist&&hn>0)h+='<div style="margin-top:8px"><button class="btn sm ghost" type="button" data-hist="'+esc(kind+'|'+id)+'">Versionsverlauf ('+hn+')</button></div>';
   return {html:h,sig:h};
@@ -1375,7 +1384,7 @@ function blkHtml(kind,id,name,hn,canHist){
 function decorate(){
   var pd=$('#pDetail'),rd=$('#reader');
   if(pd){var p=!S.add&&!S.editP&&S.selP?find(S.selP):null;
-    if(p){var b=blkHtml('person',p.id,p.n,p.hn||0,P('persons'));setBlk(pd,'x',b.html,b.sig)}else setBlk(pd,'x','','')}
+    if(p){var b=blkHtml('person',p.id,p.n,p.hn||0,P('persons'),p);setBlk(pd,'x',b.html,b.sig)}else setBlk(pd,'x','','')}
   if(rd){var d=!S.repEdit&&S.rep?repById(S.rep):null;
     if(d){var b2=blkHtml('report',d.id,d.ti,d.hn||0,P('reports'));setBlk(rd,'x',b2.html,b2.sig)}else setBlk(rd,'x','','')}
   ['#pDetail','#reader','#v-auftraege','#v-ops','#v-wachen','#v-ris','#v-archiv'].forEach(function(q){linkify($(q))});
