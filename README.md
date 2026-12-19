@@ -226,3 +226,9 @@ Unter Konto, „Forenbeiträge: Vorlagen“ (Recht „Anpassung“) lässt sich 
 ## Rückgängig
 
 Nach dem Löschen von Personen, Berichten, Akten, Wachen-Register-Einträgen, Rekrutierungs-Vorschlägen, RIS-Berichten und Forenbeiträgen erscheint 9 Sekunden lang ein Knopf „Rückgängig“. Der Papierkorb liegt im Arbeitsspeicher (10 Minuten, die letzten 30 Löschungen, nur für den Löschenden) und geht bei einem Neustart verloren. Speichern-Knöpfe werden während der Anfrage gesperrt.
+
+## Bedienung
+
+- Dashboard: Bereich „Heute“ mit offenen Aufgaben, Operationen, neuen Vorschlägen und offenen Forenbeiträgen (je nach Recht) sowie „Zuletzt angesehen“. An den Reitern stehen Zähler.
+- „+ Neu“ oben (Taste `N`) legt Person, Bericht, Aufgabe oder Vorschlag an. `?` zeigt alle Kürzel, `G` dann `H` springt zum Dashboard.
+- Konten: Filter-Chips (Gesperrt, Ermittler, …); auf schmalen Bildschirmen wird jede Zeile zur Karte.

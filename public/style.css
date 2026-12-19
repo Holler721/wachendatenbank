@@ -343,3 +343,35 @@ html.fx-wide .app{max-width:none}
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition:none!important}
   #boot{display:none}
 }
+
+/* Heute, Schnellmenü, Konten-Filter, Kürzel */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.tile{display:flex;flex-direction:column;gap:2px;text-align:left;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:12px 14px;min-height:44px}
+.tile:hover,.tile:focus-visible{border-color:var(--acc)}
+.tile b{font-size:26px;line-height:1.1;font-weight:700}
+.tile span{font-size:12px;color:var(--mute)}
+.tile.zero b{color:var(--dim)}
+.tile.hot b{color:var(--acc)}
+#quickMenu{position:absolute;right:0;top:calc(100% + 6px);z-index:60;min-width:210px;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:2px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#quickMenu[hidden]{display:none}
+#quickMenu button{text-align:left;background:none;border:0;border-radius:6px;padding:10px 12px;min-height:44px}
+#quickMenu button:hover,#quickMenu button:focus-visible{background:var(--line)}
+#ufBar button{background:none;border:1px solid var(--line2);border-radius:99px;padding:6px 14px;font-size:12px;min-height:32px}
+#ufBar button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+#recentList button{background:none;border:1px solid var(--line2);border-radius:99px;padding:6px 12px;font-size:12px;min-height:32px}
+#recentList button:hover{border-color:var(--acc)}
+.empty{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:16px;color:var(--mute)}
+#kbHelp{position:fixed;inset:0;z-index:90;background:rgba(5,5,5,.7);display:flex;align-items:center;justify-content:center;padding:16px}
+#kbHelp[hidden]{display:none}
+#kbHelp .kbbox{background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:20px 24px;max-width:420px;width:100%}
+#kbHelp td{padding:6px 12px 6px 0;vertical-align:top}
+/* Konten als Karten auf schmalen Bildschirmen */
+@media (max-width:760px){
+  .utbl,.utbl tbody,.utbl tr,.utbl td{display:block;width:100%}
+  .utbl thead{display:none}
+  .utbl tr{border:1px solid var(--line2);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+  .utbl td{border:0;padding:6px 0}
+  .utbl td::before{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--dim);margin-bottom:2px}
+  .utbl td:nth-child(1)::before{content:"NAME"}.utbl td:nth-child(2)::before{content:"WÄCHTER ID"}.utbl td:nth-child(3)::before{content:"ROLLE"}
+  .utbl td:nth-child(4)::before{content:"RECHTE"}.utbl td:nth-child(5)::before{content:"STATUS"}.utbl td:nth-child(6)::before{content:"AKTION"}
+}
