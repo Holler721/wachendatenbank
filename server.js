@@ -278,6 +278,7 @@ function normalizeDb() {
   if (!isObj(db.guards)) db.guards = {};
   if (!isObj(db.forum)) db.forum = {};
   if (!Array.isArray(db.forum.posts)) db.forum.posts = [];
+  if (!isObj(db.forum.tpl)) db.forum.tpl = {};
   if (!Array.isArray(db.recruits)) db.recruits = [];
   ['powers', 'tasks'].forEach(function (k) { if (!isObj(db.archive[k])) db.archive[k] = {}; });
   if (!Array.isArray(db.logs)) db.logs = [];
@@ -624,30 +625,21 @@ function cleanMap(b) {
 
 
 
-/* ---------- Forenbeiträge (WoltLab-HTML) bei Aufnahme, Rauswurf und Fortbildung ---------- */
-const FORUM_THREAD = process.env.FORUM_THREAD || 'https://www.einfach-gaming.de/forum/thread/36696-orden-der-schatten';
-const FORUM_IMG = process.env.FORUM_IMG || 'https://i.imgur.com/6ogxbYn.png';
-function hx(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-function forumHtml(kind, v) {
-  const banner = '<p class="text-center">\n    <a href="' + FORUM_IMG + '"><img src="' + FORUM_IMG + '" alt="6ogxbYn.png" width="1200" height="588"></a>\n</p>\n<p>\n    &nbsp;\n</p>\n';
-  const grund = hx(v.reason || 'Kein Grund angegeben.').replace(/\r?\n/g, '<br>');
-  const spoiler = '<woltlab-spoiler data-label="Grund / Sonstiges">\n<p class="text-center">\n' + grund + '\n</p>\n</woltlab-spoiler>\n';
-  const who = hx(v.rank) + ' ' + hx(v.name);
-  if (kind === 'join') return banner + '<p class="text-center">\n    <span style="color:hsl(120,75%,60%);">[+] </span><span style="color:rgb(153,77,230);">Jedi</span><span style="color:rgb(196,196,196);"> </span><span style="color:rgb(153,77,230);">' + who + ' </span><span style="color:rgb(196,196,196);">wird durch ' + hx(v.actor) + ' in den Orden der Schatten Aufgenommen und Eingewiesen.</span>\n</p>\n' + spoiler;
-  if (kind === 'promo') {
-    const gp = hx(v.reason || 'Kein Grund angegeben.').replace(/\r?\n/g, '<br>');
-    const sp = '<woltlab-spoiler data-label="Begründung / Sonstiges">\n<p class="text-center">\n' + gp + '\n</p>\n</woltlab-spoiler>\n';
-    const step = v.from && v.to ? ' von ' + hx(v.from) + ' zum ' + hx(v.to) : (v.to ? ' zum ' + hx(v.to) : '');
-    return banner + '<p class="text-center">\n    <span style="color:hsl(120,75%,60%);">[+] </span><span style="color:rgb(153,77,230);">Jedi</span><span style="color:rgb(196,196,196);"> </span><span style="color:rgb(153,77,230);">' + who + ' </span><span style="color:rgb(196,196,196);">wird durch ' + hx(v.actor) + step + ' befördert.</span>\n    <br>\n    &nbsp;\n</p>\n' + sp + '<p>\n    &nbsp;\n</p>\n';
-  }
-  if (kind === 'warn') {
-    const gw = hx(v.reason || 'Kein Grund angegeben.').replace(/\r?\n/g, '<br>');
-    const sw = '<woltlab-spoiler data-label="Grund / Sonstiges">\n<p class="text-center">\n' + gw + '\n</p>\n</woltlab-spoiler>\n';
-    return banner + '<p class="text-center">\n    <span style="color:hsl(45,90%,55%);">[!] </span><span style="color:rgb(153,77,230);">Jedi</span><span style="color:rgb(196,196,196);"> </span><span style="color:rgb(153,77,230);">' + who + ' </span><span style="color:rgb(196,196,196);">erhält durch ' + hx(v.actor) + ' eine Verwarnung.</span>\n    <br>\n    &nbsp;\n</p>\n' + sw + '<p>\n    &nbsp;\n</p>\n';
-  }
-  if (kind === 'leave') return banner + '<p class="text-center">\n    <span style="color:rgb(230,77,77);">[-]</span> <span style="color:rgb(153,77,230);">Jedi</span> <span style="color:rgb(153,77,230);">' + who + ' </span>wird dem Orden der Schatten Verwiesen und verliert all sein Wissen an diese.<br>\n    &nbsp;\n</p>\n' + spoiler + '<p>\n    &nbsp;\n</p>\n';
-  return "<p>\n    [legend='','#CFA63D']\n</p>\n<p class=\"text-center\">\n    <br>\n    <img src=\"" + FORUM_IMG + "\" alt=\"6ogxbYn.png\" width=\"1200\" height=\"588\">\n</p>\n<p>\n    &nbsp;\n</p>\n<p class=\"text-center\">\n    <span style=\"color:hsl(120,75%,60%);\">[+]</span> <span style=\"color:hsl(270,75%,60%);\">Jedi</span> " + who + ' hat die ' + hx(v.ti) + " - Fortbildung absolviert!\n</p>\n<p class=\"text-center\">\n    &nbsp;\n</p>\n<p>\n    &nbsp;\n</p>\n<p>\n    [/legend]\n</p>\n<p>\n    &nbsp;\n</p>\n";
+/* ---------- Papierkorb: gelöschte Einträge kurz wiederherstellbar (nur im Arbeitsspeicher) ---------- */
+const TRASH_TTL = 10 * 60 * 1000, TRASH_MAX = 30, trash = [];
+function trashPut(actor, label, restore) { // restore() stellt wieder her und liefert eine Fehlermeldung oder nichts
+  const now = Date.now();
+  while (trash.length && now - trash[0].ts > TRASH_TTL) trash.shift();
+  const id = crypto.randomBytes(6).toString('hex');
+  trash.push({ id: id, ts: now, bk: actor.name, label: label, restore: restore });
+  while (trash.length > TRASH_MAX) trash.shift();
+  return id;
 }
+
+/* ---------- Forenbeiträge (WoltLab-HTML) bei Aufnahme, Rauswurf und Fortbildung ---------- */
+const forumLib = require('./lib/forum');
+const FORUM_THREAD = forumLib.FORUM_THREAD, FORUM_IMG = forumLib.FORUM_IMG, hx = forumLib.hx;
+function forumHtml(kind, v) { return forumLib.render(kind, v, db.forum.tpl); }
 function forumQueue(kind, v, actor) { // legt einen Forenbeitrag zum Posten bereit
   const labels = { join: 'Aufnahme', leave: 'Rauswurf', exam: 'Fortbildung', promo: 'Beförderung', warn: 'Verwarnung' };
   const o = { id: crypto.randomBytes(6).toString('hex'), kind: kind, ts: Date.now(), status: 'offen', ti: labels[kind] + ': ' + v.rank + ' ' + v.name + (kind === 'exam' ? ' – ' + v.ti : (kind === 'promo' && v.to ? ' – ' + v.to : '')), by: actor ? dispName(actor) : '', html: forumHtml(kind, Object.assign({ actor: actor ? dispName(actor) : '' }, v)) };
@@ -1081,7 +1073,7 @@ async function api(req, res, url) {
     if (!f) return send(res, 404, { error: W.one + ' nicht gefunden.' });
     if (f.by !== u.name && !can(u, 'others')) return send(res, 403, { error: 'Fremde Einträge ändern nur Gruppen mit dem Recht „Fremde Inhalte“.' });
     if (method === 'PATCH') { Object.assign(f, clean(await readBody(req)), { edited: Date.now() }); logAct(u, W.one + ' geändert', parName + ': ' + f.title); bump(); return send(res, 200, { ok: true }); }
-    if (method === 'DELETE') { dropFileDeclass([f.id]); par.files = par.files.filter(function (x) { return x !== f; }); logAct(u, W.one + ' gelöscht', parName + ': ' + f.title); bump(); return send(res, 200, { ok: true }); }
+    if (method === 'DELETE') { dropFileDeclass([f.id]); par.files = par.files.filter(function (x) { return x !== f; }); logAct(u, W.one + ' gelöscht', parName + ': ' + f.title); const undo = trashPut(u, W.one + ' „' + f.title + '“', function () { if (!Array.isArray(par.files) || par.files.indexOf(f) >= 0) return 'Nicht möglich.'; par.files.push(f); par.files.sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); }); }); bump(); return send(res, 200, { ok: true, undo: undo }); }
   }
   if (p === '/api/roles' && method === 'PUT') {
     const ru = need(req, 'groups');
@@ -1268,7 +1260,7 @@ async function api(req, res, url) {
       if (ch.length) logAct(pu, 'Person geändert', before + ' (' + ch.join(', ') + ')'); bump();
       return send(res, 200, { ok: true });
     }
-    if (method === 'DELETE') { logAct(pu, 'Person entfernt', cur.n); { const dt = declassOf('person', m[1]); if (dt) delete db.declass[dt]; dropFileDeclass((Array.isArray(cur.files) ? cur.files : []).map(function (x) { return x.id; })); } delete db.persons[m[1]]; bump(); return send(res, 200, { ok: true }); }
+    if (method === 'DELETE') { logAct(pu, 'Person entfernt', cur.n); { const dt = declassOf('person', m[1]); if (dt) delete db.declass[dt]; dropFileDeclass((Array.isArray(cur.files) ? cur.files : []).map(function (x) { return x.id; })); } delete db.persons[m[1]]; const pid = m[1]; const undo = trashPut(pu, 'Person „' + cur.n + '“', function () { if (db.persons[pid]) return 'Diese Person gibt es schon wieder.'; db.persons[pid] = cur; }); bump(); return send(res, 200, { ok: true, undo: undo }); }
   }
   if (p === '/api/reports' && method === 'POST') {
     const u = need(req, 'reports');
@@ -1376,7 +1368,7 @@ async function api(req, res, url) {
       Object.assign(cur, o); cur.edited = fullDate(); logAct(u, 'Bericht geändert', cur.t + ' · ' + cur.cls + ': ' + cur.ti); bump();
       return send(res, 200, { ok: true });
     }
-    if (method === 'DELETE') { dropFileDeclass((Array.isArray(cur.files) ? cur.files : []).map(function (x) { return x.id; })); logAct(u, 'Bericht gelöscht', cur.ti); Object.keys(db.declass).forEach(function (t) { if (db.declass[t].rid === rm[1] && dKind(db.declass[t]) === 'report') delete db.declass[t]; }); delete db.reports[rm[1]]; bump(); return send(res, 200, { ok: true }); }
+    if (method === 'DELETE') { dropFileDeclass((Array.isArray(cur.files) ? cur.files : []).map(function (x) { return x.id; })); logAct(u, 'Bericht gelöscht', cur.ti); Object.keys(db.declass).forEach(function (t) { if (db.declass[t].rid === rm[1] && dKind(db.declass[t]) === 'report') delete db.declass[t]; }); delete db.reports[rm[1]]; const rid = rm[1]; const undo = trashPut(u, 'Bericht „' + cur.ti + '“', function () { if (db.reports[rid]) return 'Diesen Bericht gibt es schon wieder.'; db.reports[rid] = cur; }); bump(); return send(res, 200, { ok: true, undo: undo }); }
   }
   if (p === '/api/ops' && method === 'POST') {
     const su = need(req, 'opsStart');
@@ -1636,7 +1628,37 @@ async function api(req, res, url) {
       const cur = arr.filter(function (x) { return x.id === m[3]; })[0];
       if (!cur) return send(res, 404, { error: one + ' nicht gefunden.' });
       if (method === 'PATCH') { Object.assign(cur, await clean(), { edited: Date.now() }); logAct(gu, 'Wachen Register: ' + one + ' geändert', dispName(tu) + ' · ' + nm(cur)); bump(); return send(res, 200, { ok: true }); }
-      if (method === 'DELETE') { g[col] = arr.filter(function (x) { return x !== cur; }); logAct(gu, 'Wachen Register: ' + one + ' entfernt', dispName(tu) + ' · ' + nm(cur)); bump(); return send(res, 200, { ok: true }); }
+      if (method === 'DELETE') { g[col] = arr.filter(function (x) { return x !== cur; }); logAct(gu, 'Wachen Register: ' + one + ' entfernt', dispName(tu) + ' · ' + nm(cur)); const undo = trashPut(gu, one + ' „' + nm(cur) + '“ (' + dispName(tu) + ')', function () { if (!db.users[tu.name]) return 'Das Konto gibt es nicht mehr.'; const gg = db.guards[tu.name] || (db.guards[tu.name] = {}); if (!Array.isArray(gg[col])) gg[col] = []; gg[col].push(cur); gg[col].sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); }); }); bump(); return send(res, 200, { ok: true, undo: undo }); }
+    }
+  }
+  m = /^\/api\/undo\/([a-f0-9]{6,20})$/.exec(p);
+  if (m && method === 'POST') {
+    const uu = need(req, 'viewer');
+    const i = trash.findIndex(function (x) { return x.id === m[1]; });
+    if (i < 0 || Date.now() - trash[i].ts > TRASH_TTL) return send(res, 404, { error: 'Das kann nicht mehr rückgängig gemacht werden.' });
+    const t = trash[i];
+    if (t.bk !== uu.name) return send(res, 403, { error: 'Nur wer gelöscht hat, kann das rückgängig machen.' });
+    const err = t.restore();
+    if (err) return send(res, 409, { error: err });
+    trash.splice(i, 1);
+    logAct(uu, 'Löschen rückgängig gemacht', t.label); bump();
+    return send(res, 200, { ok: true });
+  }
+  if (p === '/api/forum-tpl' && method === 'GET') {
+    need(req, 'config');
+    return send(res, 200, { placeholders: forumLib.PLACEHOLDERS, kinds: forumLib.KINDS.map(function (k) { const c = db.forum.tpl[k]; return { kind: k, label: forumLib.LABELS[k], def: forumLib.DEFAULTS[k], tpl: c || forumLib.DEFAULTS[k], custom: !!c }; }) });
+  }
+  m = /^\/api\/forum-tpl\/(join|leave|exam|promo|warn)(?:\/(preview))?$/.exec(p);
+  if (m) {
+    const tu = need(req, 'config'), kind = m[1];
+    const b = await readBody(req);
+    const txt = typeof b.tpl === 'string' ? b.tpl.slice(0, 20000) : '';
+    if (m[2] && method === 'POST') return send(res, 200, { html: forumLib.render(kind, forumLib.SAMPLE, txt.trim() ? { [kind]: txt } : null) });
+    if (method === 'PUT') {
+      if (!txt.trim() || txt === forumLib.DEFAULTS[kind]) { delete db.forum.tpl[kind]; logAct(tu, 'Forum-Vorlage zurückgesetzt', forumLib.LABELS[kind]); }
+      else { db.forum.tpl[kind] = txt; logAct(tu, 'Forum-Vorlage geändert', forumLib.LABELS[kind]); }
+      bump();
+      return send(res, 200, { ok: true, custom: !!db.forum.tpl[kind] });
     }
   }
   if (p === '/api/forum' && method === 'GET') {
@@ -1655,7 +1677,7 @@ async function api(req, res, url) {
       logAct(fu, 'Forenbeitrag ' + (fp.status === 'gepostet' ? 'als gepostet markiert' : 'wieder geöffnet'), fp.ti); bump();
       return send(res, 200, { ok: true });
     }
-    if (method === 'DELETE') { db.forum.posts = db.forum.posts.filter(function (x) { return x !== fp; }); logAct(fu, 'Forenbeitrag verworfen', fp.ti); bump(); return send(res, 200, { ok: true }); }
+    if (method === 'DELETE') { db.forum.posts = db.forum.posts.filter(function (x) { return x !== fp; }); logAct(fu, 'Forenbeitrag verworfen', fp.ti); const undo = trashPut(fu, 'Forenbeitrag „' + fp.ti + '“', function () { db.forum.posts.push(fp); db.forum.posts.sort(function (a, b) { return a.ts - b.ts; }); }); bump(); return send(res, 200, { ok: true, undo: undo }); }
   }
   /* Rekrutierungs-Vorschläge */
   if (p === '/api/recruits' || /^\/api\/recruits\/[a-f0-9]{6,20}$/.test(p)) {
@@ -1695,8 +1717,9 @@ async function api(req, res, url) {
     }
     if (method === 'DELETE') {
       if (!rev && cur.st !== 'offen') return send(res, 403, { error: 'Bearbeitete Vorschläge können nur das Wachen Register löschen.' });
-      db.recruits = db.recruits.filter(function (x) { return x !== cur; }); logAct(ru, 'Rekrutierungs-Vorschlag gelöscht', cur.name); bump();
-      return send(res, 200, { ok: true });
+      db.recruits = db.recruits.filter(function (x) { return x !== cur; }); logAct(ru, 'Rekrutierungs-Vorschlag gelöscht', cur.name);
+      const undo = trashPut(ru, 'Vorschlag „' + cur.name + '“', function () { db.recruits.push(cur); db.recruits.sort(function (a, b) { return a.ts - b.ts; }); }); bump();
+      return send(res, 200, { ok: true, undo: undo });
     }
   }
   /* Globale Suche */
@@ -1905,8 +1928,8 @@ async function api(req, res, url) {
         return send(res, 200, { ok: true });
       }
       logAct(ru, 'RIS: Bericht gelöscht', bname + ': ' + cur.ti);
-      delete db.ris[board][m[2]]; bump();
-      return send(res, 200, { ok: true });
+      delete db.ris[board][m[2]]; const rk = m[2]; const undo = trashPut(ru, 'RIS-Bericht „' + cur.ti + '“', function () { if (db.ris[board][rk]) return 'Nicht möglich.'; db.ris[board][rk] = cur; }); bump();
+      return send(res, 200, { ok: true, undo: undo });
     }
   }
   m = /^\/api\/users\/([^/]{1,200})$/.exec(p);
@@ -2006,6 +2029,15 @@ const server = http.createServer(function (req, res) {
     fs.readFile(DECL_FILE, function (err, buf) {
       if (err) { res.writeHead(500); return res.end('d.html fehlt'); }
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
+      res.end(req.method === 'HEAD' ? undefined : buf);
+    });
+    return;
+  }
+  if (url.pathname === '/assets/style.css' || url.pathname === '/assets/app.js') {
+    const isCss = url.pathname.endsWith('.css');
+    fs.readFile(path.join(__dirname, 'public', isCss ? 'style.css' : 'app.js'), function (err, buf) {
+      if (err) { res.writeHead(404); return res.end('Nicht gefunden'); }
+      res.writeHead(200, { 'Content-Type': (isCss ? 'text/css' : 'application/javascript') + '; charset=utf-8', 'Cache-Control': 'no-cache' });
       res.end(req.method === 'HEAD' ? undefined : buf);
     });
     return;

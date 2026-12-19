@@ -4,6 +4,11 @@
   "private": true,
   "description": "Schatten Datenbank mit Anmeldung und Rechten",
   "main": "server.js",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=18" }
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
 }

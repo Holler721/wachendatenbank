@@ -212,3 +212,17 @@ Jedes Konto (außer RIS-Konten und gesperrten Konten) findet links den Reiter �
 
 ## Galaxis Karte
 Die Karte zeigt 40 aus den Klonkriegen bekannte Systeme (Republik, KUS, Neutral, Dunkle Machtpräsenz) mit Kurzinfo und vereinfachten Hyperraumrouten. Die Lage folgt dem offiziellen Galaxie-Raster (Buchstabe West→Ost, Zahl Nord→Süd, Coruscant = L-9). Systeme im selben Rasterfeld sind leicht versetzt, damit die Namen lesbar bleiben. Eine unveränderte frühere Standardkarte wird beim Start automatisch durch diese Karte ersetzt. Eine selbst bearbeitete Karte bleibt unangetastet: Dort lädt „Karte bearbeiten“ → „Klonkriege-Karte laden“ die Standardkarte in den Entwurf, übernommen wird sie erst mit „Speichern“.
+
+
+## Entwicklung und Tests
+
+- `npm test` startet für jeden Test einen eigenen Server mit leerer Datenbank (`test/helpers.js`) und prüft Forenbeiträge, Vorlagen und „Rückgängig“.
+- Aufbau: `server.js` (Server und API), `lib/forum.js` (Forum-Vorlagen und Platzhalter), `public/index.html` (Seite), `public/style.css` und `public/app.js` (Oberfläche, werden unter `/assets/` ausgeliefert).
+
+## Forum-Vorlagen bearbeiten
+
+Unter Konto, „Forenbeiträge: Vorlagen“ (Recht „Anpassung“) lässt sich der Quelltext jeder Art ändern. Platzhalter: `{banner} {who} {rank} {name} {actor} {reason} {step} {from} {to} {ti}`. „Vorschau“ zeigt das Ergebnis mit Beispieldaten, „Zurücksetzen“ stellt die Standardvorlage wieder her.
+
+## Rückgängig
+
+Nach dem Löschen von Personen, Berichten, Akten, Wachen-Register-Einträgen, Rekrutierungs-Vorschlägen, RIS-Berichten und Forenbeiträgen erscheint 9 Sekunden lang ein Knopf „Rückgängig“. Der Papierkorb liegt im Arbeitsspeicher (10 Minuten, die letzten 30 Löschungen, nur für den Löschenden) und geht bei einem Neustart verloren. Speichern-Knöpfe werden während der Anfrage gesperrt.
